@@ -76,6 +76,7 @@ internal sealed class ToadEntity
     private readonly Queue<(float x, float y, double t)> _dragSamples = new();
     private bool _wasThrown;
     private int _bounceCount;
+    private float _midAirHappyTimer;
 
     // Timers & AI state
     private float _stateTimer;
@@ -119,7 +120,16 @@ internal sealed class ToadEntity
 
         if (State != ToadState.Airborne && State != ToadState.Dragged)
         {
-            Y = GroundY;
+            if (Y < GroundY - 4f)
+            {
+                // Never teleport down — fall naturally if above ground
+                State = ToadState.Airborne;
+                CurrentPose = ToadPose.JumpFall;
+            }
+            else
+            {
+                Y = GroundY;
+            }
         }
 
         ClampHorizontal();
@@ -156,9 +166,7 @@ internal sealed class ToadEntity
     public void Pet()
     {
         if (State == ToadState.Dragged) return;
-        State = ToadState.Satisfied;
-        CurrentPose = ToadPose.Happy;
-        _stateTimer = 0.95f;
+
         _audio.PlayCroak();
 
         for (int i = 0; i < 3; i++)
@@ -176,6 +184,18 @@ internal sealed class ToadEntity
                 IsHeart = true
             });
         }
+
+        // If petted mid-air, show happy expression briefly WITHOUT freezing physics!
+        if (State == ToadState.Airborne)
+        {
+            _midAirHappyTimer = 0.45f;
+            CurrentPose = ToadPose.Happy;
+            return;
+        }
+
+        State = ToadState.Satisfied;
+        CurrentPose = ToadPose.Happy;
+        _stateTimer = 0.95f;
     }
 
     public void BeginDrag(double nowSec)
@@ -569,18 +589,28 @@ internal sealed class ToadEntity
         if (_wasThrown && MathF.Abs(Vx) > 35f)
             FacingRight = Vx > 0;
 
-        CurrentPose = Vy < 30f ? ToadPose.JumpUp : ToadPose.JumpFall;
+        if (_midAirHappyTimer > 0f)
+        {
+            _midAirHappyTimer -= dt;
+            CurrentPose = ToadPose.Happy;
+        }
+        else
+        {
+            CurrentPose = Vy < 30f ? ToadPose.JumpUp : ToadPose.JumpFall;
+        }
 
         // Ground impact on taskbar
         if (Y >= GroundY)
         {
             Y = GroundY;
+            _midAirHappyTimer = 0f;
 
-            // Bouncy rebound when flung hard!
-            if (_wasThrown && _bounceCount < 2 && (Vy > 340f || MathF.Abs(Vx) > 420f))
+            // Only bounce/skip when flung horizontally; vertical drops always do a solid splat!
+            bool strongHorizontalThrow = _wasThrown && MathF.Abs(Vx) >= 240f;
+            if (strongHorizontalThrow && _bounceCount < 2)
             {
                 _bounceCount++;
-                Vy = -MathF.Max(180f, Vy * 0.36f);
+                Vy = -Math.Clamp(Vy * 0.34f, 160f, 360f);
                 Vx *= 0.68f;
                 _audio.PlaySlap();
                 SpawnDust(X, GroundY, 6);
@@ -588,24 +618,28 @@ internal sealed class ToadEntity
                 return;
             }
 
-            // Keep horizontal inertia for a brief skid on Landing if thrown!
+            // Solid vertical splat (or final stop after horizontal throw)
+            bool hardFall = Vy > 380f;
             Vy = 0;
-            if (!_wasThrown)
+            if (!_wasThrown || MathF.Abs(Vx) < 120f)
                 Vx = 0;
             else
-                Vx *= 0.6f;
+                Vx *= 0.55f;
+
+            if (hardFall)
+                _audio.PlaySlap();
 
             _wasThrown = false;
-            EnterLanding();
+            EnterLanding(hardFall);
         }
     }
 
-    private void EnterLanding()
+    private void EnterLanding(bool hardSplat = false)
     {
         State = ToadState.Landing;
         CurrentPose = ToadPose.Land;
-        _stateTimer = MathF.Abs(Vx) > 100f ? 0.24f : 0.11f;
-        SpawnDust(X, GroundY, MathF.Abs(Vx) > 100f ? 7 : 5);
+        _stateTimer = (hardSplat || MathF.Abs(Vx) > 100f) ? 0.22f : 0.11f;
+        SpawnDust(X, GroundY, hardSplat ? 8 : (MathF.Abs(Vx) > 100f ? 7 : 5));
     }
 
     private void UpdateLanding(float dt)
