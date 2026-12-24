@@ -14,13 +14,15 @@ internal sealed class ToadOverlayForm : Form
     private readonly System.Windows.Forms.Timer _frameTimer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private double _lastTimeSec;
-    private double _lastTopmostRefreshSec;
     private double _lastBoundsRefreshSec;
+    private double _lastFullscreenCheckSec;
 
     private readonly NotifyIcon _trayIcon;
     private ContextMenuStrip _menu = null!;
     private Icon _icon;
     private bool _menuOpen;
+    private bool _inGameMode;
+    private bool _reassertingZOrder;
 
     private int _winLeft;
     private int _winTop;
@@ -93,7 +95,38 @@ internal sealed class ToadOverlayForm : Form
             m.Result = (IntPtr)NativeMethods.MA_NOACTIVATE;
             return;
         }
+
         base.WndProc(ref m);
+
+        // Immediately reclaim Z-order above the taskbar if Shell_TrayWnd bumped in front on icon hover/update
+        if (m.Msg == NativeMethods.WM_WINDOWPOSCHANGED
+            && IsHandleCreated
+            && !_menuOpen
+            && !_inGameMode
+            && !_reassertingZOrder)
+        {
+            EnsureAboveTaskbar();
+        }
+    }
+
+    private void EnsureAboveTaskbar()
+    {
+        if (_reassertingZOrder || _menuOpen || _inGameMode || !IsHandleCreated) return;
+        if (!NativeMethods.IsTaskbarAboveWindow(Handle)) return;
+
+        _reassertingZOrder = true;
+        try
+        {
+            NativeMethods.SetWindowPos(
+                Handle,
+                NativeMethods.HWND_TOPMOST,
+                0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        }
+        finally
+        {
+            _reassertingZOrder = false;
+        }
     }
 
     protected override void OnShown(EventArgs e)
@@ -109,9 +142,13 @@ internal sealed class ToadOverlayForm : Form
         var oldMenu = _menu;
         var lang = _settings.Language;
 
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip { ShowItemToolTips = true };
         menu.Opened += (_, _) => _menuOpen = true;
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Closed += (_, _) =>
+        {
+            _menuOpen = false;
+            EnsureAboveTaskbar();
+        };
 
         menu.Items.Add(new ToolStripMenuItem(Localization.MenuTitle(lang)) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
@@ -123,6 +160,21 @@ internal sealed class ToadOverlayForm : Form
         };
         pauseItem.CheckedChanged += (_, _) => _toad.Paused = pauseItem.Checked;
         menu.Items.Add(pauseItem);
+
+        var gameModeItem = new ToolStripMenuItem(Localization.MenuGameMode(lang))
+        {
+            CheckOnClick = true,
+            Checked = _settings.GameModeEnabled,
+            ToolTipText = Localization.MenuGameModeTip(lang)
+        };
+        gameModeItem.CheckedChanged += (_, _) =>
+        {
+            _settings.GameModeEnabled = gameModeItem.Checked;
+            _settings.Save();
+            if (!_settings.GameModeEnabled && _inGameMode)
+                SetGameModeActive(false);
+        };
+        menu.Items.Add(gameModeItem);
 
         var tongueItem = new ToolStripMenuItem(Localization.MenuTongueAttack(lang))
         {
@@ -140,7 +192,8 @@ internal sealed class ToadOverlayForm : Form
         var nudgeItem = new ToolStripMenuItem(Localization.MenuNudgeCursor(lang))
         {
             CheckOnClick = true,
-            Checked = _toad.NudgeCursorOnHit
+            Checked = _toad.NudgeCursorOnHit,
+            ToolTipText = Localization.MenuNudgeCursorTip(lang)
         };
         nudgeItem.CheckedChanged += (_, _) =>
         {
@@ -278,6 +331,14 @@ internal sealed class ToadOverlayForm : Form
         hopNow.Click += (_, _) => _toad.TriggerHopNow();
         menu.Items.Add(hopNow);
 
+        var adviceItem = new ToolStripMenuItem(Localization.MenuGamingAdvice(lang));
+        adviceItem.Click += (_, _) => MessageBox.Show(
+            Localization.GamingAdviceBody(_settings.Language),
+            Localization.GamingAdviceTitle(_settings.Language),
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+        menu.Items.Add(adviceItem);
+
         menu.Items.Add(new ToolStripSeparator());
 
         var exitItem = new ToolStripMenuItem(Localization.MenuExit(lang));
@@ -296,7 +357,6 @@ internal sealed class ToadOverlayForm : Form
         if (_settings.Language == language) return;
         _settings.Language = language;
         _settings.Save();
-        // Rebuild menu cleanly after current click event completes
         BeginInvoke(RebuildMenu);
     }
 
@@ -306,6 +366,32 @@ internal sealed class ToadOverlayForm : Form
         _icon = SpriteArt.CreateTrayIcon(palette);
         _trayIcon.Icon = _icon;
         oldIcon.Dispose();
+    }
+
+    private void SetGameModeActive(bool active)
+    {
+        if (_inGameMode == active) return;
+        _inGameMode = active;
+
+        if (_inGameMode)
+        {
+            // Hide completely and throttle polling while fullscreen game/video runs
+            NativeMethods.ShowWindow(Handle, NativeMethods.SW_HIDE);
+            _frameTimer.Interval = 450;
+        }
+        else
+        {
+            _lastTimeSec = _clock.Elapsed.TotalSeconds;
+            _frameTimer.Interval = 16;
+            _toad.RefreshBounds();
+            NativeMethods.ShowWindow(Handle, NativeMethods.SW_SHOWNOACTIVATE);
+            NativeMethods.SetWindowPos(
+                Handle,
+                NativeMethods.HWND_TOPMOST,
+                0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW);
+            RenderFrame();
+        }
     }
 
     private void OnOverlayMouseDown(object? sender, MouseEventArgs e)
@@ -329,18 +415,20 @@ internal sealed class ToadOverlayForm : Form
         if (!_mouseDown) return;
 
         var cur = Cursor.Position;
+        double now = _clock.Elapsed.TotalSeconds;
+
         if (!_isDragging)
         {
             if (Math.Abs(cur.X - _mouseDownScreen.X) > 6 || Math.Abs(cur.Y - _mouseDownScreen.Y) > 6)
             {
                 _isDragging = true;
-                _toad.BeginDrag();
+                _toad.BeginDrag(now);
             }
         }
 
         if (_isDragging)
         {
-            _toad.DragTo(cur.X, cur.Y);
+            _toad.DragTo(cur.X, cur.Y, now);
         }
     }
 
@@ -352,7 +440,7 @@ internal sealed class ToadOverlayForm : Form
         if (_isDragging)
         {
             _isDragging = false;
-            _toad.EndDrag();
+            _toad.EndDrag(_clock.Elapsed.TotalSeconds);
         }
         else
         {
@@ -363,6 +451,20 @@ internal sealed class ToadOverlayForm : Form
     private void OnTick(object? sender, EventArgs e)
     {
         double now = _clock.Elapsed.TotalSeconds;
+
+        // Check fullscreen state for Game Mode (~every 0.45s)
+        if (_settings.GameModeEnabled && !_isDragging && now - _lastFullscreenCheckSec >= 0.45)
+        {
+            _lastFullscreenCheckSec = now;
+            bool fullscreen = NativeMethods.IsFullscreenAppActive(Handle);
+            if (fullscreen != _inGameMode)
+                SetGameModeActive(fullscreen);
+        }
+
+        // Completely dormant while fullscreen Game Mode is active (zero overlay, zero input/cursor calls)
+        if (_inGameMode)
+            return;
+
         float dt = (float)Math.Clamp(now - _lastTimeSec, 0.001, 0.05);
         _lastTimeSec = now;
 
@@ -372,15 +474,8 @@ internal sealed class ToadOverlayForm : Form
             _toad.RefreshBounds();
         }
 
-        if (!_menuOpen && now - _lastTopmostRefreshSec > 0.35)
-        {
-            _lastTopmostRefreshSec = now;
-            NativeMethods.SetWindowPos(
-                Handle,
-                NativeMethods.HWND_TOPMOST,
-                0, 0, 0, 0,
-                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_SHOWWINDOW);
-        }
+        // Fast Z-order guard every frame (~1µs check): prevents taskbar icon hover flicker!
+        EnsureAboveTaskbar();
 
         NativeMethods.GetCursorPos(out var pt);
         _toad.Update(dt, new Point(pt.X, pt.Y));

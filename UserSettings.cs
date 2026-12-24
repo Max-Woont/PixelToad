@@ -11,6 +11,7 @@ internal sealed class UserSettings
     public TaskbarPerchMode PerchMode { get; set; } = TaskbarPerchMode.TopEdge;
     public bool TongueAttackEnabled { get; set; } = true;
     public bool NudgeCursorOnHit { get; set; } = true;
+    public bool GameModeEnabled { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
 
     private static readonly JsonSerializerOptions JsonOpts = new()

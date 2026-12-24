@@ -28,6 +28,14 @@ internal static class Localization
         ? "Пауза (спать)"
         : "Pause (sleep)";
 
+    public static string MenuGameMode(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "Игровой режим (скрывать в полноэкранном)"
+        : "Game mode (hide in fullscreen)";
+
+    public static string MenuGameModeTip(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "Автоматически скрывает жабу и ставит на паузу, когда открыта полноэкранная игра или видео."
+        : "Automatically hides and pauses the toad while a fullscreen game or video is active.";
+
     public static string MenuTongueAttack(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Атаковать курсор языком"
         : "Attack cursor with tongue";
@@ -35,6 +43,10 @@ internal static class Localization
     public static string MenuNudgeCursor(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Дёргать курсор при попадании"
         : "Nudge cursor on hit";
+
+    public static string MenuNudgeCursorTip(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "Совет: в играх со строгим античитом (Vanguard, FACEIT, EAC, BattlEye) лучше отключить эту опцию или закрывать жабу."
+        : "Tip: For games with strict anti-cheat (Vanguard, FACEIT, EAC, BattlEye), consider disabling this option or closing PixelToad.";
 
     public static string MenuSound(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Звуки (8-bit)"
@@ -108,6 +120,28 @@ internal static class Localization
     public static string MenuHopNow(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Прыгнуть!"
         : "Hop!";
+
+    public static string MenuGamingAdvice(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "Совет для игр / О программе"
+        : "Gaming tip / About";
+
+    public static string GamingAdviceTitle(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "PixelToad — Совет для игр"
+        : "PixelToad — Gaming Tip";
+
+    public static string GamingAdviceBody(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "🐸 PixelToad — пиксельная жаба для панели задач Windows.\n\n" +
+          "• ЛКМ по жабе — погладить\n" +
+          "• Зажать и швырнуть — полетит по инерции с отскоками!\n\n" +
+          "💡 Рекомендация для онлайн-игр:\n" +
+          "Игровой режим автоматически скрывает жабу и ставит её на паузу в полноэкранных приложениях.\n" +
+          "Тем не менее, для соревновательных игр со строгим античитом (Vanguard, FACEIT AC, EAC, BattlEye) рекомендуем отключать опцию «Дёргать курсор при попадании» или закрывать PixelToad на время матча."
+        : "🐸 PixelToad — pixel-art desktop pet for the Windows taskbar.\n\n" +
+          "• Left-click — pet the toad\n" +
+          "• Drag & fling — toss it across the screen with inertia!\n\n" +
+          "💡 Recommendation for online games:\n" +
+          "Game Mode automatically hides and pauses the toad in fullscreen apps.\n" +
+          "However, for competitive games with strict anti-cheat (Vanguard, FACEIT AC, EAC, BattlEye), we recommend disabling \"Nudge cursor on hit\" or exiting PixelToad while playing.";
 
     public static string MenuExit(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Выход"

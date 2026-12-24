@@ -72,6 +72,11 @@ internal sealed class ToadEntity
     private float _tongueProgress;
     private bool _tongueHitCursor;
 
+    // Drag & throw inertia tracking (ring buffer of recent drag samples)
+    private readonly Queue<(float x, float y, double t)> _dragSamples = new();
+    private bool _wasThrown;
+    private int _bounceCount;
+
     // Timers & AI state
     private float _stateTimer;
     private float _breathTimer;
@@ -108,10 +113,9 @@ internal sealed class ToadEntity
         _screenBounds = screen.Bounds;
         _taskbarRect = NativeMethods.GetTaskbarRect();
 
-        // In sprite coords, feet sit at row 18 (out of 20), so bottom margin is 1 logical pixel
         GroundY = PerchMode == TaskbarPerchMode.TopEdge
-            ? _taskbarRect.Top + Scale * 2   // Feet firmly perched right on the top ledge of the taskbar
-            : _taskbarRect.Bottom - 2;        // Feet resting on the bottom of the taskbar
+            ? _taskbarRect.Top + Scale * 2
+            : _taskbarRect.Bottom - 2;
 
         if (State != ToadState.Airborne && State != ToadState.Dragged)
         {
@@ -123,7 +127,6 @@ internal sealed class ToadEntity
 
     public Rectangle GetSpriteScreenRect()
     {
-        // Bottom-center anchor: row 18.5 aligns with Y
         int left = (int)MathF.Round(X - SpriteWidthPx / 2f);
         int top = (int)MathF.Round(Y - (SpriteArt.Height - 1) * Scale);
         return new Rectangle(left, top, SpriteWidthPx, SpriteHeightPx);
@@ -158,7 +161,6 @@ internal sealed class ToadEntity
         _stateTimer = 0.95f;
         _audio.PlayCroak();
 
-        // Spawn cute little pixel hearts!
         for (int i = 0; i < 3; i++)
         {
             Particles.Add(new PixelParticle
@@ -176,35 +178,91 @@ internal sealed class ToadEntity
         }
     }
 
-    public void BeginDrag()
+    public void BeginDrag(double nowSec)
     {
         State = ToadState.Dragged;
         CurrentPose = ToadPose.Dragged1;
         Vx = 0;
         Vy = 0;
+        _wasThrown = false;
+        _bounceCount = 0;
         _dragAnimTimer = 0;
+        _dragSamples.Clear();
+        _dragSamples.Enqueue((X, Y, nowSec));
     }
 
-    public void DragTo(float screenX, float screenY)
+    public void DragTo(float screenX, float screenY, double nowSec)
     {
         if (State != ToadState.Dragged) return;
-        X = Math.Clamp(screenX, _screenBounds.Left + SpriteWidthPx / 2f, _screenBounds.Right - SpriteWidthPx / 2f);
-        Y = Math.Min(screenY + SpriteHeightPx * 0.4f, GroundY);
+
+        float halfW = SpriteWidthPx * 0.5f;
+        float topMin = _screenBounds.Top + SpriteHeightPx;
+        float newX = Math.Clamp(screenX, _screenBounds.Left + halfW, _screenBounds.Right - halfW);
+        float newY = Math.Clamp(screenY + SpriteHeightPx * 0.4f, topMin, GroundY);
+
+        if (MathF.Abs(newX - X) > 2f)
+            FacingRight = newX >= X;
+
+        X = newX;
+        Y = newY;
+
+        _dragSamples.Enqueue((X, Y, nowSec));
+        // Keep ~95ms rolling window for responsive, natural flick velocity
+        while (_dragSamples.Count > 2 && nowSec - _dragSamples.Peek().t > 0.095)
+            _dragSamples.Dequeue();
     }
 
-    public void EndDrag()
+    public void EndDrag(double nowSec)
     {
         if (State != ToadState.Dragged) return;
-        if (Y < GroundY - 2)
+
+        // Discard stale samples if user held the toad still before releasing
+        while (_dragSamples.Count > 1 && nowSec - _dragSamples.Peek().t > 0.11)
+            _dragSamples.Dequeue();
+
+        float launchVx = 0f;
+        float launchVy = 0f;
+
+        if (_dragSamples.Count >= 2)
+        {
+            var oldest = _dragSamples.Peek();
+            double elapsed = nowSec - oldest.t;
+            if (elapsed > 0.008)
+            {
+                launchVx = (float)((X - oldest.x) / elapsed);
+                launchVy = (float)((Y - oldest.y) / elapsed);
+            }
+        }
+        _dragSamples.Clear();
+
+        // Clamp to lively, fun fling speeds
+        launchVx = Math.Clamp(launchVx, -1650f, 1650f);
+        launchVy = Math.Clamp(launchVy, -1350f, 950f);
+
+        float speed = MathF.Sqrt(launchVx * launchVx + launchVy * launchVy);
+        bool flung = speed > 140f;
+
+        if (flung || Y < GroundY - 2)
         {
             State = ToadState.Airborne;
-            Vx = 0;
-            Vy = 40f;
-            CurrentPose = ToadPose.JumpFall;
+            Vx = flung ? launchVx : 0f;
+            Vy = flung ? MathF.Min(launchVy, Y >= GroundY - 4 ? -MathF.Max(220f, MathF.Abs(launchVx) * 0.25f) : launchVy) : 40f;
+            _wasThrown = flung;
+            _bounceCount = 0;
+            if (MathF.Abs(Vx) > 25f)
+                FacingRight = Vx > 0;
+            CurrentPose = Vy < 30f ? ToadPose.JumpUp : ToadPose.JumpFall;
+            if (flung)
+            {
+                _audio.PlayHop();
+                SpawnDust(X, Y, 4);
+            }
         }
         else
         {
             Y = GroundY;
+            Vx = 0;
+            Vy = 0;
             EnterLanding();
         }
     }
@@ -215,7 +273,7 @@ internal sealed class ToadEntity
 
         if (Paused && State != ToadState.Dragged)
         {
-            CurrentPose = ToadPose.BlinkClosed; // Sleeping peacefully while paused!
+            CurrentPose = ToadPose.BlinkClosed;
             return;
         }
 
@@ -224,7 +282,6 @@ internal sealed class ToadEntity
 
         UpdateEyeGaze(cursorPos);
 
-        // Check for cursor tongue attack opportunity during calm ground states
         if (TongueAttackEnabled
             && _tongueCooldown <= 0
             && !NativeMethods.IsAnyMouseButtonDown()
@@ -299,7 +356,6 @@ internal sealed class ToadEntity
             LookDx = MathF.Abs(dx) < 18 ? 0 : (dx > 0 ? 1 : -1);
             LookDy = dy < -45 ? -1 : 0;
 
-            // Gently turn head toward close cursor when idle
             if (State == ToadState.Idle && dist < 240f * (Scale / 3f) && MathF.Abs(dx) > 25)
             {
                 FacingRight = dx > 0;
@@ -319,20 +375,16 @@ internal sealed class ToadEntity
         float dy = cursorPos.Y - my;
         float dist = MathF.Sqrt(dx * dx + dy * dy);
 
-        // Attack when cursor is within ~55..220px (scaled nicely with sprite size)
         float minDist = 26f * (Scale / 3f);
         float maxDist = 215f * (Scale / 3f);
-        // Don't attack if cursor is below the frog's feet
         bool reasonableVertical = cursorPos.Y <= GroundY + 25;
         return dist >= minDist && dist <= maxDist && reasonableVertical;
     }
 
     private void UpdateIdle(float dt)
     {
-        // Gentle breathing cycle (throat puff every ~1.8s)
         CurrentPose = ((int)(_breathTimer * 1.4f) % 2 == 0) ? ToadPose.Idle1 : ToadPose.Idle2;
 
-        // Blink timer
         _nextBlinkTimer -= dt;
         if (_nextBlinkTimer <= 0)
         {
@@ -343,26 +395,22 @@ internal sealed class ToadEntity
             return;
         }
 
-        // Next autonomous behavior timer
         _nextActionTimer -= dt;
         if (_nextActionTimer <= 0)
         {
             double roll = _rng.NextDouble();
             if (roll < 0.54)
             {
-                // Hop across the taskbar (1 to 3 hops in a row!)
                 _remainingHops = _rng.Next(1, 4);
                 ChooseHopDirection();
                 EnterCrouchHop();
             }
             else if (roll < 0.86)
             {
-                // Scratch head!
                 EnterScratch();
             }
             else
             {
-                // Turn around and look the other way, maybe croak softly
                 FacingRight = !FacingRight;
                 if (_rng.NextDouble() < 0.35) _audio.PlayCroak();
                 _nextActionTimer = 1.2f + (float)_rng.NextDouble() * 1.8f;
@@ -384,7 +432,7 @@ internal sealed class ToadEntity
             if (_doubleBlinkPending)
             {
                 _doubleBlinkPending = false;
-                _stateTimer = -0.06f; // Tiny pause before second blink
+                _stateTimer = -0.06f;
                 CurrentPose = ToadPose.Idle1;
             }
             else
@@ -424,7 +472,7 @@ internal sealed class ToadEntity
         {
             State = ToadState.Idle;
             CurrentPose = ToadPose.Idle1;
-            _nextBlinkTimer = 0.35f; // Cute blink right after scratching!
+            _nextBlinkTimer = 0.35f;
             _nextActionTimer = 1.6f + (float)_rng.NextDouble() * 2.2f;
         }
     }
@@ -454,9 +502,10 @@ internal sealed class ToadEntity
         _stateTimer -= dt;
         if (_stateTimer <= 0)
         {
-            // Launch!
             State = ToadState.Airborne;
             CurrentPose = ToadPose.JumpUp;
+            _wasThrown = false;
+            _bounceCount = 0;
             float scaleFactor = Scale / 3f;
             float speedX = (155f + (float)_rng.NextDouble() * 85f) * scaleFactor;
             float jumpSpeed = (340f + (float)_rng.NextDouble() * 110f) * scaleFactor;
@@ -469,35 +518,84 @@ internal sealed class ToadEntity
 
     private void UpdateAirborne(float dt)
     {
-        float gravity = 1150f * (Scale / 3f);
+        float gravity = _wasThrown ? 1450f : 1150f * (Scale / 3f);
+
+        // Subtle air drag when flung at high speed
+        if (_wasThrown)
+            Vx *= MathF.Pow(0.86f, dt);
+
         X += Vx * dt;
         Vy += gravity * dt;
         Y += Vy * dt;
 
-        // Bounce gently off screen left/right edges
-        float halfW = SpriteWidthPx * 0.5f + 8;
+        // Left / right screen wall bounce
+        float halfW = SpriteWidthPx * 0.5f + 6;
         if (X < _screenBounds.Left + halfW)
         {
             X = _screenBounds.Left + halfW;
-            Vx = MathF.Abs(Vx) * 0.6f;
+            Vx = MathF.Abs(Vx) * (_wasThrown ? 0.68f : 0.6f);
             FacingRight = true;
             _hopDir = 1;
+            if (_wasThrown && MathF.Abs(Vx) > 120f)
+            {
+                _audio.PlaySlap();
+                SpawnDust(X - halfW * 0.6f, Y - SpriteHeightPx * 0.4f, 5);
+            }
         }
         else if (X > _screenBounds.Right - halfW)
         {
             X = _screenBounds.Right - halfW;
-            Vx = -MathF.Abs(Vx) * 0.6f;
+            Vx = -MathF.Abs(Vx) * (_wasThrown ? 0.68f : 0.6f);
             FacingRight = false;
             _hopDir = -1;
+            if (_wasThrown && MathF.Abs(Vx) > 120f)
+            {
+                _audio.PlaySlap();
+                SpawnDust(X + halfW * 0.6f, Y - SpriteHeightPx * 0.4f, 5);
+            }
         }
+
+        // Top ceiling bonk when flung upward!
+        float topMin = _screenBounds.Top + SpriteHeightPx;
+        if (Y < topMin)
+        {
+            Y = topMin;
+            Vy = MathF.Abs(Vy) * 0.45f;
+            Vx *= 0.85f;
+            _audio.PlaySlap();
+            SpawnDust(X, _screenBounds.Top + 6, 5);
+        }
+
+        if (_wasThrown && MathF.Abs(Vx) > 35f)
+            FacingRight = Vx > 0;
 
         CurrentPose = Vy < 30f ? ToadPose.JumpUp : ToadPose.JumpFall;
 
+        // Ground impact on taskbar
         if (Y >= GroundY)
         {
             Y = GroundY;
-            Vx = 0;
+
+            // Bouncy rebound when flung hard!
+            if (_wasThrown && _bounceCount < 2 && (Vy > 340f || MathF.Abs(Vx) > 420f))
+            {
+                _bounceCount++;
+                Vy = -MathF.Max(180f, Vy * 0.36f);
+                Vx *= 0.68f;
+                _audio.PlaySlap();
+                SpawnDust(X, GroundY, 6);
+                CurrentPose = ToadPose.Land;
+                return;
+            }
+
+            // Keep horizontal inertia for a brief skid on Landing if thrown!
             Vy = 0;
+            if (!_wasThrown)
+                Vx = 0;
+            else
+                Vx *= 0.6f;
+
+            _wasThrown = false;
             EnterLanding();
         }
     }
@@ -506,19 +604,42 @@ internal sealed class ToadEntity
     {
         State = ToadState.Landing;
         CurrentPose = ToadPose.Land;
-        _stateTimer = 0.11f;
-        SpawnDust(X, GroundY, 5);
+        _stateTimer = MathF.Abs(Vx) > 100f ? 0.24f : 0.11f;
+        SpawnDust(X, GroundY, MathF.Abs(Vx) > 100f ? 7 : 5);
     }
 
     private void UpdateLanding(float dt)
     {
-        _stateTimer -= dt;
-        if (_stateTimer <= 0)
+        // Skid smoothly to a halt with friction if landing from a throw!
+        if (MathF.Abs(Vx) > 5f)
         {
+            X += Vx * dt;
+            Vx *= MathF.Pow(0.015f, dt);
+
+            float halfW = SpriteWidthPx * 0.5f + 6;
+            if (X < _screenBounds.Left + halfW)
+            {
+                X = _screenBounds.Left + halfW;
+                Vx = -Vx * 0.4f;
+            }
+            else if (X > _screenBounds.Right - halfW)
+            {
+                X = _screenBounds.Right - halfW;
+                Vx = -Vx * 0.4f;
+            }
+        }
+        else
+        {
+            Vx = 0;
+        }
+
+        _stateTimer -= dt;
+        if (_stateTimer <= 0 && MathF.Abs(Vx) < 35f)
+        {
+            Vx = 0;
             _remainingHops--;
             if (_remainingHops > 0)
             {
-                // Chain another hop!
                 float margin = SpriteWidthPx * 1.8f;
                 if (X < _screenBounds.Left + margin) _hopDir = 1;
                 else if (X > _screenBounds.Right - margin) _hopDir = -1;
@@ -550,7 +671,6 @@ internal sealed class ToadEntity
         _stateTimer -= dt;
         if (_stateTimer <= 0)
         {
-            // Lock target on cursor and FIRE tongue!
             var (mx, my) = GetMouthScreenPos();
             float dx = cursorPos.X - mx;
             float dy = cursorPos.Y - my;
@@ -582,7 +702,6 @@ internal sealed class ToadEntity
         CurrentPose = ToadPose.AttackOpen;
         var (mx, my) = GetMouthScreenPos();
 
-        // Fast snappy extension (~0.10s)
         _tongueProgress += dt * 10.5f;
         if (_tongueProgress >= 1f)
         {
@@ -590,7 +709,6 @@ internal sealed class ToadEntity
             TongueTipX = _tongueTargetX;
             TongueTipY = _tongueTargetY;
 
-            // Check if tongue tip actually caught the cursor!
             float hitDx = cursorPos.X - TongueTipX;
             float hitDy = cursorPos.Y - TongueTipY;
             float hitDist = MathF.Sqrt(hitDx * hitDx + hitDy * hitDy);
@@ -600,7 +718,6 @@ internal sealed class ToadEntity
                 _audio.PlaySlap();
                 SpawnSlapBurst(TongueTipX, TongueTipY);
 
-                // Playful subtle cursor boop/tug toward the toad (only if user isn't pressing mouse buttons!)
                 if (NudgeCursorOnHit && !NativeMethods.IsAnyMouseButtonDown())
                 {
                     float pullDx = mx - cursorPos.X;
@@ -617,7 +734,6 @@ internal sealed class ToadEntity
         }
         else
         {
-            // Ease-out snappy whip curve
             float ease = 1f - MathF.Pow(1f - _tongueProgress, 2.2f);
             TongueTipX = mx + (_tongueTargetX - mx) * ease;
             TongueTipY = my + (_tongueTargetY - my) * ease;
@@ -675,7 +791,7 @@ internal sealed class ToadEntity
     {
         for (int i = 0; i < count; i++)
         {
-            float angle = (float)(Math.PI + _rng.NextDouble() * Math.PI); // Upward spread
+            float angle = (float)(Math.PI + _rng.NextDouble() * Math.PI);
             float speed = 20f + (float)_rng.NextDouble() * 45f;
             Particles.Add(new PixelParticle
             {
@@ -734,7 +850,7 @@ internal sealed class ToadEntity
             p.X += p.Vx * dt;
             p.Y += p.Vy * dt;
             if (!p.IsHeart)
-                p.Vy += 120f * dt; // Gentle gravity on dust/sparks
+                p.Vy += 120f * dt;
         }
     }
 
