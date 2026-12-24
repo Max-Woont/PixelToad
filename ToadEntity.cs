@@ -49,6 +49,7 @@ internal sealed class ToadEntity
     public bool FacingRight { get; private set; } = true;
 
     public int Scale { get; set; } = 3;
+    public ToadPalette Palette { get; set; } = ToadPalette.SwampToad;
     public TaskbarPerchMode PerchMode { get; set; } = TaskbarPerchMode.TopEdge;
 
     public bool Paused { get; set; }

@@ -21,6 +21,15 @@ internal enum ToadPose
     Dragged2
 }
 
+internal enum ToadPalette
+{
+    ClassicGreen,
+    SwampToad,
+    FireBellied,
+    DesertSand,
+    GoldenToad
+}
+
 internal static class SpriteArt
 {
     public const int Width = 24;
@@ -30,26 +39,105 @@ internal static class SpriteArt
     public const float MouthX = 18.5f;
     public const float MouthY = 10.5f;
 
-    // Color palette (rich pixel-art toad colors)
-    private static readonly Dictionary<char, Color> Palette = new()
+    private static Dictionary<char, Color> MakePalette(
+        Color outline, Color body, Color light, Color highlight, Color shadow, Color wart,
+        Color belly, Color bellyShadow, Color sclera, Color pupil, Color glint, Color cheek) => new()
     {
-        ['.'] = Color.FromArgb(0, 0, 0, 0),          // Transparent
-        ['K'] = Color.FromArgb(255, 22, 38, 24),     // Deep forest outline
-        ['G'] = Color.FromArgb(255, 76, 166, 62),    // Main toad green
-        ['L'] = Color.FromArgb(255, 122, 212, 86),   // Light highlight green
-        ['H'] = Color.FromArgb(255, 166, 236, 118),  // Brightest top highlight
-        ['D'] = Color.FromArgb(255, 45, 108, 43),    // Deep green shadow
-        ['W'] = Color.FromArgb(255, 58, 132, 50),    // Cute toad wart bump
-        ['B'] = Color.FromArgb(255, 230, 242, 174),  // Cream belly
-        ['S'] = Color.FromArgb(255, 188, 212, 126),  // Shaded belly
-        ['E'] = Color.FromArgb(255, 248, 252, 242),  // Eye sclera white
-        ['P'] = Color.FromArgb(255, 20, 28, 22),     // Eye pupil dark
-        ['Q'] = Color.FromArgb(255, 255, 255, 255),  // Eye sparkle glint
-        ['C'] = Color.FromArgb(255, 242, 126, 152),  // Rosy cheek
+        ['.'] = Color.FromArgb(0, 0, 0, 0),
+        ['K'] = outline,
+        ['G'] = body,
+        ['L'] = light,
+        ['H'] = highlight,
+        ['D'] = shadow,
+        ['W'] = wart,
+        ['B'] = belly,
+        ['S'] = bellyShadow,
+        ['E'] = sclera,
+        ['P'] = pupil,
+        ['Q'] = glint,
+        ['C'] = cheek,
         ['M'] = Color.FromArgb(255, 126, 28, 54),    // Open mouth dark interior
         ['R'] = Color.FromArgb(255, 206, 64, 102),   // Open mouth inner pink
         ['T'] = Color.FromArgb(255, 246, 102, 148),  // Tongue pink
         ['X'] = Color.FromArgb(255, 255, 244, 168),  // Scratch / motion sparkle
+    };
+
+    private static readonly Dictionary<ToadPalette, Dictionary<char, Color>> Palettes = new()
+    {
+        // Classic bright emerald pixel frog/toad
+        [ToadPalette.ClassicGreen] = MakePalette(
+            outline:     Color.FromArgb(255, 22, 38, 24),
+            body:        Color.FromArgb(255, 76, 166, 62),
+            light:       Color.FromArgb(255, 122, 212, 86),
+            highlight:   Color.FromArgb(255, 166, 236, 118),
+            shadow:      Color.FromArgb(255, 45, 108, 43),
+            wart:        Color.FromArgb(255, 58, 132, 50),
+            belly:       Color.FromArgb(255, 230, 242, 174),
+            bellyShadow: Color.FromArgb(255, 188, 212, 126),
+            sclera:      Color.FromArgb(255, 248, 252, 242),
+            pupil:       Color.FromArgb(255, 20, 28, 22),
+            glint:       Color.FromArgb(255, 255, 255, 255),
+            cheek:       Color.FromArgb(255, 242, 126, 152)),
+
+        // Swamp Toad (Bufo bufo) — earthy olive-brown, bumpy warts, oatmeal belly, copper-gold eyes!
+        [ToadPalette.SwampToad] = MakePalette(
+            outline:     Color.FromArgb(255, 38, 30, 20),
+            body:        Color.FromArgb(255, 124, 106, 74),
+            light:       Color.FromArgb(255, 164, 144, 104),
+            highlight:   Color.FromArgb(255, 198, 180, 136),
+            shadow:      Color.FromArgb(255, 78, 64, 42),
+            wart:        Color.FromArgb(255, 92, 74, 48),
+            belly:       Color.FromArgb(255, 226, 218, 188),
+            bellyShadow: Color.FromArgb(255, 180, 168, 138),
+            sclera:      Color.FromArgb(255, 238, 156, 62),   // Iconic Bufo bufo copper-amber iris!
+            pupil:       Color.FromArgb(255, 22, 18, 16),
+            glint:       Color.FromArgb(255, 255, 248, 228),
+            cheek:       Color.FromArgb(255, 182, 124, 96)),
+
+        // Fire-Bellied Toad (Bombina) — mossy swamp back + striking fiery orange-red belly!
+        [ToadPalette.FireBellied] = MakePalette(
+            outline:     Color.FromArgb(255, 24, 34, 24),
+            body:        Color.FromArgb(255, 72, 110, 64),
+            light:       Color.FromArgb(255, 106, 152, 88),
+            highlight:   Color.FromArgb(255, 144, 188, 114),
+            shadow:      Color.FromArgb(255, 42, 68, 38),
+            wart:        Color.FromArgb(255, 36, 56, 34),
+            belly:       Color.FromArgb(255, 242, 100, 44),   // Bright fire belly!
+            bellyShadow: Color.FromArgb(255, 192, 58, 28),
+            sclera:      Color.FromArgb(255, 246, 240, 210),
+            pupil:       Color.FromArgb(255, 20, 22, 20),
+            glint:       Color.FromArgb(255, 255, 255, 255),
+            cheek:       Color.FromArgb(255, 232, 112, 72)),
+
+        // Desert Sand Toad — warm ochre/sandstone back, pale dune belly, golden eyes
+        [ToadPalette.DesertSand] = MakePalette(
+            outline:     Color.FromArgb(255, 50, 36, 22),
+            body:        Color.FromArgb(255, 194, 156, 104),
+            light:       Color.FromArgb(255, 224, 190, 136),
+            highlight:   Color.FromArgb(255, 244, 218, 174),
+            shadow:      Color.FromArgb(255, 138, 102, 62),
+            wart:        Color.FromArgb(255, 156, 116, 70),
+            belly:       Color.FromArgb(255, 246, 236, 212),
+            bellyShadow: Color.FromArgb(255, 214, 198, 162),
+            sclera:      Color.FromArgb(255, 246, 220, 116),
+            pupil:       Color.FromArgb(255, 28, 22, 16),
+            glint:       Color.FromArgb(255, 255, 255, 255),
+            cheek:       Color.FromArgb(255, 230, 142, 112)),
+
+        // Golden Toad (Incilius periglenes) — vibrant golden-amber toad
+        [ToadPalette.GoldenToad] = MakePalette(
+            outline:     Color.FromArgb(255, 58, 30, 12),
+            body:        Color.FromArgb(255, 236, 142, 36),
+            light:       Color.FromArgb(255, 252, 184, 60),
+            highlight:   Color.FromArgb(255, 255, 224, 120),
+            shadow:      Color.FromArgb(255, 184, 90, 20),
+            wart:        Color.FromArgb(255, 204, 108, 24),
+            belly:       Color.FromArgb(255, 255, 240, 180),
+            bellyShadow: Color.FromArgb(255, 230, 200, 118),
+            sclera:      Color.FromArgb(255, 255, 252, 240),
+            pupil:       Color.FromArgb(255, 32, 18, 12),
+            glint:       Color.FromArgb(255, 255, 255, 255),
+            cheek:       Color.FromArgb(255, 244, 110, 110)),
     };
 
     private static readonly Dictionary<ToadPose, string[]> RawSprites = new()
@@ -78,7 +166,6 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Breathing frame: throat & belly subtly puffed out, slight 1px bounce
         [ToadPose.Idle2] = new[]
         {
             "........................", // 00
@@ -91,7 +178,7 @@ internal static class SpriteArt
             ".....KHLGGGGGGGGGGGLK...", // 07
             "....KHLGWGGLGGCCGGGGGK..", // 08
             "....KLGGGGGGGGGGKKKKK...", // 09
-            "...KGGGWGGGGGGGBBBBBBK..", // 10 (puffed throat!)
+            "...KGGGWGGGGGGGBBBBBBK..", // 10
             "...KGGGGGGGGGDGBBBBBBK..", // 11
             "...KGGDDGGGGDGBBBBBBBK..", // 12
             "...KGDDGGDDGGBBBBBBBGK..", // 13
@@ -109,7 +196,7 @@ internal static class SpriteArt
             "........................", // 01
             "........KKK...KKK.......", // 02
             ".......KLLLK.KLLLK......", // 03
-            ".......KGGGKKKGGGK......", // 04 (eyelids lowered halfway)
+            ".......KGGGKKKGGGK......", // 04
             ".......KEPPKGKEPPK......", // 05
             "......KGLKKGLGKKLGGK....", // 06
             ".....KHLGGGGGGGGGGGLK...", // 07
@@ -134,7 +221,7 @@ internal static class SpriteArt
             "........KKK...KKK.......", // 02
             ".......KLLLK.KLLLK......", // 03
             ".......KGGGKKKGGGK......", // 04
-            ".......KKKKKGKKKKK......", // 05 (eyes fully closed!)
+            ".......KKKKKGKKKKK......", // 05
             "......KGLGGGLGGGLGGK....", // 06
             ".....KHLGGGGGGGGGGGLK...", // 07
             "....KHLGWGGLGGCCGGGGGK..", // 08
@@ -151,19 +238,18 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Happy / smug ^ ^ eyes after catching cursor or being petted!
         [ToadPose.Happy] = new[]
         {
             "........................", // 00
             "........................", // 01
             "........KKK...KKK.......", // 02
             ".......KLLLK.KLLLK......", // 03
-            ".......KLKLKKKLKLK......", // 04 (cute ^ ^ eyes!)
-            ".......KKHKKGKKHKK......", // 05 (bright inner arc!)
+            ".......KLKLKKKLKLK......", // 04
+            ".......KKHKKGKKHKK......", // 05
             "......KGLGGGLGGGLGGK....", // 06
             ".....KHLGGGGGGGGGGGLK...", // 07
             "....KHLGWGGLGGCCGGGGGK..", // 08
-            "....KLGGGGGGGGGKKKKKK...", // 09 (extra happy grin!)
+            "....KLGGGGGGGGGKKKKKK...", // 09
             "...KGGGWGGGGGGGBBBBBBK..", // 10
             "...KGGGGGGGGGDGBBBBBBK..", // 11
             "...KGGDDGGGGDGBBBBBBK...", // 12
@@ -176,23 +262,22 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Head scratching frame 1: bent arm reaches up over face to scratch top of head!
         [ToadPose.Scratch1] = new[]
         {
-            "............X....X......", // 00 (cute scratch sparkles)
-            "..............KKKK......", // 01 (raised webbed paw on top of head!)
-            "........KKK..KLLLKK.....", // 02 (paw resting on eye dome)
-            ".......KLLLK.KGGGLKK....", // 03 (wrist curving out right)
-            ".......KGGGKKKGGGKGGK...", // 04 (content squinting eyes + bent arm)
-            ".......KKKKKGKKKK.KGGK..", // 05 (1px gap keeps face & smile super clear!)
+            "............X....X......", // 00
+            "..............KKKK......", // 01
+            "........KKK..KLLLKK.....", // 02
+            ".......KLLLK.KGGGLKK....", // 03
+            ".......KGGGKKKGGGKGGK...", // 04
+            ".......KKKKKGKKKK.KGGK..", // 05
             "......KGLGGGLGGGLKKGGK..", // 06
             ".....KHLGGGGGGGGGGKGGK..", // 07
-            "....KHLGWGGLGGCCGGKGGK..", // 08 (rosy cheek visible!)
-            "....KLGGGGGGGGGGKKKGGK..", // 09 (smile visible!)
+            "....KHLGWGGLGGCCGGKGGK..", // 08
+            "....KLGGGGGGGGGGKKKGGK..", // 09
             "...KGGGWGGGGGGGBBBKGGK..", // 10
             "...KGGGGGGGGGDGBBBKGGK..", // 11
             "...KGGDDGGGGDGBBBBKGGK..", // 12
-            "...KGDDGGDDGGBBBBBKGGK..", // 13 (arm joins shoulder cleanly)
+            "...KGDDGGDDGGBBBBBKGGK..", // 13
             "...KGDGGGDGGBBBBSBGGK...", // 14
             "....KDDGGDDKBBBSSKGGK...", // 15
             "....KGGGGDDKKSSSKGDK....", // 16
@@ -201,11 +286,10 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Head scratching frame 2: paw rubs left across the top of its head!
         [ToadPose.Scratch2] = new[]
         {
             "...........X............", // 00
-            "............KKKK..X.....", // 01 (paw shifted 2px left, scrubbing head!)
+            "............KKKK..X.....", // 01
             "........KKKKLLLKK.......", // 02
             ".......KLLLKKGGGLKK.....", // 03
             ".......KGGGKKKGGGKGGK...", // 04
@@ -226,14 +310,13 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Crouch anticipation before a hop (squashed 2px lower, coiled!)
         [ToadPose.Crouch] = new[]
         {
             "........................", // 00
             "........................", // 01
             "........................", // 02
             "........................", // 03
-            "........KKK...KKK.......", // 04 (lowered eyes!)
+            "........KKK...KKK.......", // 04
             ".......KLLLK.KLLLK......", // 05
             ".......KEQPKKKEQPK......", // 06
             ".......KEPPKGKEPPK......", // 07
@@ -246,15 +329,14 @@ internal static class SpriteArt
             "..KGDDDGGDGGBBBBSBGGK...", // 14
             "...KDDDDGDDKBBBSSKGGK...", // 15
             "...KGGGGDDDKKSSSKGDGK...", // 16
-            "..KKDDGGDDKK.KKKKKDDKK..", // 17 (wider stance!)
+            "..KKDDGGDDKK.KKKKKDDKK..", // 17
             "..KKKKKKKK......KKKKKK..", // 18
             "........................", // 19
         },
 
-        // Mid-air launch upward: stretched diagonally up-right, hind legs kicking out behind!
         [ToadPose.JumpUp] = new[]
         {
-            "...........KKK...KKK....", // 00 (high up!)
+            "...........KKK...KKK....", // 00
             "..........KLLLK.KLLLK...", // 01
             "..........KEQPKKKEQPK...", // 02
             "..........KEPPKGKEPPK...", // 03
@@ -266,9 +348,9 @@ internal static class SpriteArt
             "....KGGGGGGGGGBBBBBGK...", // 09
             "...KGGGGGGGGGBBBBSGGK...", // 10
             "...KGGDDGGGGBBBSSKGGK...", // 11
-            "..KGDGGDDGGKBBSSK.KK....", // 12 (front paws tucked!)
+            "..KGDGGDDGGKBBSSK.KK....", // 12
             ".KGDG..KDDGKKKK.........", // 13
-            ".KDDK...KDDK............", // 14 (hind legs kicking back!)
+            ".KDDK...KDDK............", // 14
             "KDDK....KGDK............", // 15
             "KKK....KKDDK............", // 16
             ".......KKKK.............", // 17
@@ -276,7 +358,6 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Airborne descending: front legs reaching forward-down ready to land!
         [ToadPose.JumpFall] = new[]
         {
             "........................", // 00
@@ -292,7 +373,7 @@ internal static class SpriteArt
             "...KGGGGGGGGGGGBBBBBGK..", // 10
             "..KGGDDGGGGGGGBBBBBGGK..", // 11
             "..KGDDGGDDGGGBBBBSKGGK..", // 12
-            "..KGDG..KDDGKBBSSK.KGGK.", // 13 (front legs reaching down!)
+            "..KGDG..KDDGKBBSSK.KGGK.", // 13
             "..KDDK...KDDKKSSK...KDGK", // 14
             ".KKDK.....KKKKKK....KDDK", // 15
             ".KKK.................KKK", // 16
@@ -301,7 +382,6 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Squash frame on landing
         [ToadPose.Land] = new[]
         {
             "........................", // 00
@@ -310,7 +390,7 @@ internal static class SpriteArt
             "........................", // 03
             "........KKK...KKK.......", // 04
             ".......KLLLK.KLLLK......", // 05
-            ".......KGGGKKKGGGK......", // 06 (brief blink-squash on impact!)
+            ".......KGGGKKKGGGK......", // 06
             ".......KKKKKGKKKKK......", // 07
             ".....KKGLGGGLGGGLGGK....", // 08
             "....KHLGGGGGGGGGGGGLK...", // 09
@@ -326,12 +406,11 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Alert / locking onto nearby cursor (leaning slightly forward, eager eyes!)
         [ToadPose.Alert] = new[]
         {
             "........................", // 00
             "........................", // 01
-            ".........KKK...KKK......", // 02 (shifted 1px forward!)
+            ".........KKK...KKK......", // 02
             "........KLLLK.KLLLK.....", // 03
             "........KEQPKKKEQPK.....", // 04
             "........KEPPKGKEPPK.....", // 05
@@ -351,7 +430,6 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Mouth wide open attacking with tongue!
         [ToadPose.AttackOpen] = new[]
         {
             "........................", // 00
@@ -362,11 +440,11 @@ internal static class SpriteArt
             "........KEPPKGKEPPK.....", // 05
             ".......KGLKKGLGKKLGGK...", // 06
             "......KHLGGGGGGGGGGGLK..", // 07
-            ".....KHLGWGGLGGCCKKKKK..", // 08 (upper jaw lifted!)
-            ".....KLGGGGGGGGKMMMRRK..", // 09 (wide open mouth!)
-            "....KGGGWGGGGGGKMMTTT...", // 10 (tongue base launching!)
+            ".....KHLGWGGLGGCCKKKKK..", // 08
+            ".....KLGGGGGGGGKMMMRRK..", // 09
+            "....KGGGWGGGGGGKMMTTT...", // 10
             "...KGGGGGGGGGGGKMMRRK...", // 11
-            "...KGGDDGGGGGDGKKKKKK...", // 12 (lower jaw!)
+            "...KGGDDGGGGGDGKKKKKK...", // 12
             "...KGDDGGDDGGBBBBBBGK...", // 13
             "...KGDGGGDGGBBBBSBGGK...", // 14
             "....KDDGGDDKBBBSSKGGK...", // 15
@@ -376,24 +454,23 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Picked up by mouse frame 1 (surprised wide eyes, dangling legs kicking!)
         [ToadPose.Dragged1] = new[]
         {
             "........................", // 00
             "........KKK...KKK.......", // 01
             ".......KLLLK.KLLLK......", // 02
-            ".......KEQEK.KEQEK......", // 03 (wide surprised eyes!)
+            ".......KEQEK.KEQEK......", // 03
             ".......KEPEKGKEPEK......", // 04
             "......KGLKKGLGKKLGGK....", // 05
             ".....KHLGGGGGGGGGGGLK...", // 06
             "....KHLGWGGLGGCCGGGGGK..", // 07
-            "....KLGGGGGGGGGGKKMK....", // 08 (tiny surprised 'o' mouth!)
+            "....KLGGGGGGGGGGKKMK....", // 08
             "....KGGGWGGGGGGGBKKKK...", // 09
             "....KGGGGGGGGGGGBBBBBK..", // 10
             "....KGGGGGGGGGGGBBBBBK..", // 11
             "....KGGDDGGGGGGGBBBBGK..", // 12
             "....KGDDGKKGGGGGBBSGGK..", // 13
-            "...KGDGK..KBBBBBBK.KGGK.", // 14 (dangling legs!)
+            "...KGDGK..KBBBBBBK.KGGK.", // 14
             "..KGDGK....KSSSSK...KDGK", // 15
             "..KDDK.....KKKKKK...KDDK", // 16
             ".KKDK................KKK", // 17
@@ -401,7 +478,6 @@ internal static class SpriteArt
             "........................", // 19
         },
 
-        // Picked up by mouse frame 2 (legs kicking the opposite way!)
         [ToadPose.Dragged2] = new[]
         {
             "........................", // 00
@@ -419,7 +495,7 @@ internal static class SpriteArt
             "....KGGDDGGGGGGGBBBBGK..", // 12
             "....KGDDGKKGGGGGBBSGGK..", // 13
             "....KGDGK.KBBBBBBK.KGGK.", // 14
-            "....KDDK...KSSSSK..KDGK.", // 15 (legs kicked inward!)
+            "....KDDK...KSSSSK..KDGK.", // 15
             "....KGDK...KKKKKK..KDDK.", // 16
             "....KKDK...........KKK..", // 17
             ".....KKK................", // 18
@@ -427,39 +503,39 @@ internal static class SpriteArt
         },
     };
 
-    // Parsed ARGB color grids for fast blitting
-    private static readonly Dictionary<ToadPose, Color[,]> Parsed = new();
+    // Cached parsed grids per (palette, pose)
+    private static readonly Dictionary<(ToadPalette, ToadPose), Color[,]> Parsed = new();
 
     static SpriteArt()
     {
-        foreach (var (pose, rows) in RawSprites)
+        foreach (var (paletteId, map) in Palettes)
         {
-            if (rows.Length != Height)
-                throw new InvalidOperationException($"Sprite {pose} has {rows.Length} rows, expected {Height}.");
-
-            var grid = new Color[Width, Height];
-            for (int y = 0; y < Height; y++)
+            foreach (var (pose, rows) in RawSprites)
             {
-                if (rows[y].Length != Width)
-                    throw new InvalidOperationException($"Sprite {pose} row {y} has length {rows[y].Length}, expected {Width}.");
+                if (rows.Length != Height)
+                    throw new InvalidOperationException($"Sprite {pose} has {rows.Length} rows, expected {Height}.");
 
-                for (int x = 0; x < Width; x++)
+                var grid = new Color[Width, Height];
+                for (int y = 0; y < Height; y++)
                 {
-                    char c = rows[y][x];
-                    grid[x, y] = Palette.TryGetValue(c, out var col) ? col : Color.Transparent;
+                    if (rows[y].Length != Width)
+                        throw new InvalidOperationException($"Sprite {pose} row {y} has length {rows[y].Length}, expected {Width}.");
+
+                    for (int x = 0; x < Width; x++)
+                    {
+                        char c = rows[y][x];
+                        grid[x, y] = map.TryGetValue(c, out var col) ? col : Color.Transparent;
+                    }
                 }
+                Parsed[(paletteId, pose)] = grid;
             }
-            Parsed[pose] = grid;
         }
     }
 
-    /// <summary>
-    /// Draws a pixel-art toad sprite onto a 32bpp ARGB bitmap buffer at integer pixel coordinates.
-    /// Supports horizontal flip and optional eye pupil gaze offset (-1..+1 in X and Y).
-    /// </summary>
     public static void DrawToad(
         PixelCanvas canvas,
         ToadPose pose,
+        ToadPalette palette,
         int destX,
         int destY,
         int scale,
@@ -467,9 +543,9 @@ internal static class SpriteArt
         int lookDx = 0,
         int lookDy = 0)
     {
-        Color[,] grid = Parsed[pose];
+        Color[,] grid = Parsed[(palette, pose)];
+        var pal = Palettes[palette];
 
-        // Determine if pose has standard open 3x2 eyes we can subtly shift for gaze tracking
         (int eyeY, int leftEyeX, int rightEyeX)? eyeBoxes = pose switch
         {
             ToadPose.Idle1 or ToadPose.Idle2 => (4, 8, 14),
@@ -478,7 +554,6 @@ internal static class SpriteArt
             _ => null
         };
 
-        // Clamp gaze in local right-facing space
         int localDx = facingRight ? lookDx : -lookDx;
         localDx = Math.Clamp(localDx, -1, 1);
         int localDy = Math.Clamp(lookDy, -1, 0);
@@ -489,7 +564,6 @@ internal static class SpriteArt
             {
                 Color c = grid[sx, sy];
 
-                // Apply dynamic pupil gaze inside the 3x2 eye boxes when looking elsewhere
                 if (eyeBoxes.HasValue && (localDx != 0 || localDy != 0))
                 {
                     var (ey, lx, rx) = eyeBoxes.Value;
@@ -501,24 +575,21 @@ internal static class SpriteArt
 
                         if (relX >= 0)
                         {
-                            int relY = sy - ey; // 0 or 1
-                            // Default pupil occupies x=[1..2], y=[0..1] (looking right)
-                            // If looking left (localDx < 0), pupil shifts to x=[0..1]
+                            int relY = sy - ey;
                             int pStart = localDx < 0 ? 0 : 1;
                             int pEnd = pStart + 1;
 
                             if (relX >= pStart && relX <= pEnd)
                             {
-                                // Top-left pixel of pupil gets crisp white glint unless looking sharply up
                                 bool isGlint = (relX == pStart && relY == 0);
                                 if (localDy < 0 && relY == 1)
-                                    c = Palette['E']; // Looking up shows white beneath pupil!
+                                    c = pal['E'];
                                 else
-                                    c = isGlint ? Palette['Q'] : Palette['P'];
+                                    c = isGlint ? pal['Q'] : pal['P'];
                             }
                             else
                             {
-                                c = Palette['E'];
+                                c = pal['E'];
                             }
                         }
                     }
@@ -532,17 +603,13 @@ internal static class SpriteArt
         }
     }
 
-    /// <summary>
-    /// Creates a crisp 32x32 tray icon directly from our Idle1 pixel toad!
-    /// </summary>
-    public static Icon CreateTrayIcon()
+    public static Icon CreateTrayIcon(ToadPalette palette)
     {
         using var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bmp);
         g.Clear(Color.Transparent);
 
-        var grid = Parsed[ToadPose.Idle1];
-        // Center 24x20 inside 32x32 (x+4, y+6)
+        var grid = Parsed[(palette, ToadPose.Idle1)];
         for (int y = 0; y < Height; y++)
         {
             for (int x = 0; x < Width; x++)
@@ -554,51 +621,165 @@ internal static class SpriteArt
         }
 
         IntPtr hIcon = bmp.GetHicon();
-        return Icon.FromHandle(hIcon);
+        try
+        {
+            using var temp = Icon.FromHandle(hIcon);
+            return (Icon)temp.Clone();
+        }
+        finally
+        {
+            NativeMethods.DestroyIcon(hIcon);
+        }
     }
 
     /// <summary>
-    /// Exports a labeled visual preview sheet of all poses (for inspection & debugging).
+    /// Renders clean documentation screenshots (palettes showcase + taskbar action scene).
     /// </summary>
-    public static void ExportPreviewSheet(string filePath, int scale = 4)
+    public static void ExportDocsScreenshots(string docsDir)
     {
-        var poses = Enum.GetValues<ToadPose>();
-        int cols = 5;
-        int rows = (poses.Length + cols - 1) / cols;
-        int cellW = Width * scale + 24;
-        int cellH = Height * scale + 36;
-        int imgW = cols * cellW + 16;
-        int imgH = rows * cellH + 16;
+        Directory.CreateDirectory(docsDir);
+        ExportPalettesScreenshot(Path.Combine(docsDir, "palettes.png"));
+        ExportActionScreenshot(Path.Combine(docsDir, "taskbar-action.png"));
+    }
+
+    private static void ExportPalettesScreenshot(string filePath)
+    {
+        var allPalettes = Enum.GetValues<ToadPalette>();
+        int scale = 4;
+        int cellW = Width * scale + 36;
+        int cellH = Height * scale + 48;
+        int imgW = allPalettes.Length * cellW + 24;
+        int imgH = cellH + 30;
 
         using var canvas = new PixelCanvas(imgW, imgH);
-        canvas.Clear(Color.FromArgb(255, 34, 38, 46)); // Dark slate background like Windows taskbar
+        canvas.Clear(Color.FromArgb(255, 28, 32, 40));
 
-        for (int i = 0; i < poses.Length; i++)
+        // Subtle taskbar-like ledge
+        int floorY = 20 + (Height - 1) * scale;
+        canvas.FillRect(0, floorY, imgW, imgH - floorY, Color.FromArgb(255, 38, 44, 56));
+        canvas.FillRect(0, floorY, imgW, 2, Color.FromArgb(255, 62, 72, 92));
+
+        for (int i = 0; i < allPalettes.Length; i++)
         {
-            int col = i % cols;
-            int row = i / cols;
-            int cx = 12 + col * cellW;
-            int cy = 12 + row * cellH;
-
-            // Subtle floor strip
-            canvas.FillRect(cx, cy + Height * scale - scale, Width * scale, scale * 2, Color.FromArgb(255, 52, 58, 70));
-            DrawToad(canvas, poses[i], cx, cy, scale, facingRight: true);
+            int cx = 24 + i * cellW;
+            int cy = 20;
+            // Ground shadow
+            canvas.FillRect(cx + 4 * scale, floorY + 1, 16 * scale, scale, Color.FromArgb(80, 0, 0, 0));
+            DrawToad(canvas, ToadPose.Idle1, allPalettes[i], cx, cy, scale, facingRight: true);
         }
 
-        // Draw pose labels on top with GDI+
         using var bmp = canvas.ToBitmapCopy();
         using var g = Graphics.FromImage(bmp);
-        using var font = new Font("Consolas", 9f, FontStyle.Bold);
-        using var brush = new SolidBrush(Color.WhiteSmoke);
-        for (int i = 0; i < poses.Length; i++)
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        using var font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        using var brush = new SolidBrush(Color.FromArgb(235, 240, 248));
+
+        string[] names = { "Classic Green", "Swamp (Bufo)", "Fire-Bellied", "Desert Sand", "Golden Toad" };
+        for (int i = 0; i < allPalettes.Length; i++)
         {
-            int col = i % cols;
-            int row = i / cols;
-            int cx = 12 + col * cellW;
-            int cy = 12 + row * cellH + Height * scale + 6;
-            g.DrawString(poses[i].ToString(), font, brush, cx, cy);
+            int cx = 24 + i * cellW;
+            var sf = new StringFormat { Alignment = StringAlignment.Center };
+            g.DrawString(names[i], font, brush, cx + (Width * scale) / 2f, floorY + 14, sf);
         }
 
+        bmp.Save(filePath, ImageFormat.Png);
+    }
+
+    private static void ExportActionScreenshot(string filePath)
+    {
+        int scale = 4;
+        int imgW = 720;
+        int imgH = 220;
+        int taskbarH = 48;
+        int floorY = imgH - taskbarH;
+
+        using var canvas = new PixelCanvas(imgW, imgH);
+        // Clean desktop wallpaper-like gradient backdrop
+        for (int y = 0; y < floorY; y++)
+        {
+            int r = 24 + (y * 14) / floorY;
+            int gr = 32 + (y * 22) / floorY;
+            int b = 48 + (y * 28) / floorY;
+            canvas.FillRect(0, y, imgW, 1, Color.FromArgb(255, r, gr, b));
+        }
+
+        // Mock Windows 11 taskbar strip
+        canvas.FillRect(0, floorY, imgW, taskbarH, Color.FromArgb(255, 28, 32, 42));
+        canvas.FillRect(0, floorY, imgW, 1, Color.FromArgb(255, 68, 76, 94));
+
+        // Decorative subtle taskbar icon squares
+        int[] iconXs = { 268, 310, 352, 394, 436 };
+        Color[] iconCols =
+        {
+            Color.FromArgb(255, 56, 152, 236),
+            Color.FromArgb(255, 232, 180, 62),
+            Color.FromArgb(255, 86, 186, 114),
+            Color.FromArgb(255, 168, 112, 224),
+            Color.FromArgb(255, 224, 96, 118)
+        };
+        for (int i = 0; i < iconXs.Length; i++)
+        {
+            canvas.FillRect(iconXs[i], floorY + 12, 24, 24, Color.FromArgb(255, 44, 50, 64));
+            canvas.FillRect(iconXs[i] + 5, floorY + 17, 14, 14, iconCols[i]);
+        }
+
+        // 1) Left: Swamp Toad scratching head on taskbar!
+        int x1 = 44;
+        int y1 = floorY - (Height - 2) * scale;
+        canvas.FillRect(x1 + 3 * scale, floorY + 4, 15 * scale, scale, Color.FromArgb(85, 0, 0, 0));
+        DrawToad(canvas, ToadPose.Scratch1, ToadPalette.SwampToad, x1, y1, scale, facingRight: true);
+
+        // 2) Center: Classic Green Toad mid-hop above the taskbar!
+        int x2 = 250;
+        int y2 = floorY - (Height - 2) * scale - 46;
+        canvas.FillRect(x2 + 6 * scale, floorY + 4, 11 * scale, scale, Color.FromArgb(55, 0, 0, 0));
+        DrawToad(canvas, ToadPose.JumpUp, ToadPalette.ClassicGreen, x2, y2, scale, facingRight: true);
+
+        // 3) Right: Fire-Bellied Toad attacking pixel cursor with its tongue!
+        int x3 = 480;
+        int y3 = floorY - (Height - 2) * scale;
+        canvas.FillRect(x3 + 4 * scale, floorY + 4, 16 * scale, scale, Color.FromArgb(85, 0, 0, 0));
+        DrawToad(canvas, ToadPose.AttackOpen, ToadPalette.FireBellied, x3, y3, scale, facingRight: true);
+
+        int mouthX = x3 + (int)(MouthX * scale);
+        int mouthY = y3 + (int)(MouthY * scale);
+        int curX = 650;
+        int curY = 58;
+        canvas.DrawPixelTongue(mouthX, mouthY, curX, curY, scale);
+
+        // Pixel slap sparkles around cursor
+        canvas.FillRect(curX - 16, curY - 14, 4, 4, Color.FromArgb(255, 255, 244, 150));
+        canvas.FillRect(curX + 14, curY - 12, 4, 4, Color.FromArgb(255, 255, 130, 176));
+        canvas.FillRect(curX + 12, curY + 16, 4, 4, Color.FromArgb(255, 255, 255, 255));
+        canvas.FillRect(curX - 18, curY + 12, 4, 4, Color.FromArgb(255, 255, 244, 150));
+
+        // Crisp pixel mouse pointer right where the tongue strikes!
+        ReadOnlySpan<string> cursor =
+        [
+            "K.......",
+            "KK......",
+            "KWK.....",
+            "KWWK....",
+            "KWWWK...",
+            "KWWWWK..",
+            "KWWWWWK.",
+            "KWWKKKK.",
+            "KWK.KWK.",
+            "KK...KWK",
+            "......KK"
+        ];
+        for (int cy = 0; cy < cursor.Length; cy++)
+        {
+            for (int cx = 0; cx < cursor[cy].Length; cx++)
+            {
+                char ch = cursor[cy][cx];
+                if (ch == '.') continue;
+                Color col = ch == 'K' ? Color.FromArgb(255, 20, 22, 26) : Color.White;
+                canvas.FillRect(curX - 2 + cx * 2, curY - 4 + cy * 2, 2, 2, col);
+            }
+        }
+
+        using var bmp = canvas.ToBitmapCopy();
         bmp.Save(filePath, ImageFormat.Png);
     }
 }

@@ -7,6 +7,7 @@ internal sealed class ToadOverlayForm : Form
     private const int CanvasWidth = 720;
     private const int CanvasHeight = 480;
 
+    private readonly UserSettings _settings;
     private readonly RetroAudio _audio;
     private readonly ToadEntity _toad;
     private readonly PixelCanvas _canvas;
@@ -17,15 +18,13 @@ internal sealed class ToadOverlayForm : Form
     private double _lastBoundsRefreshSec;
 
     private readonly NotifyIcon _trayIcon;
-    private readonly ContextMenuStrip _menu;
-    private readonly Icon _icon;
+    private ContextMenuStrip _menu = null!;
+    private Icon _icon;
     private bool _menuOpen;
 
-    // Window origin in screen coords (updated atomically via UpdateLayeredWindow)
     private int _winLeft;
     private int _winTop;
 
-    // Drag vs click tracking
     private bool _mouseDown;
     private bool _isDragging;
     private Point _mouseDownScreen;
@@ -38,29 +37,37 @@ internal sealed class ToadOverlayForm : Form
         StartPosition = FormStartPosition.Manual;
         Size = new Size(CanvasWidth, CanvasHeight);
 
-        _audio = new RetroAudio();
-        _toad = new ToadEntity(_audio);
-        _canvas = new PixelCanvas(CanvasWidth, CanvasHeight);
-        _icon = SpriteArt.CreateTrayIcon();
+        _settings = UserSettings.Load();
 
-        _menu = BuildContextMenu();
-        _menu.Opened += (_, _) => _menuOpen = true;
-        _menu.Closed += (_, _) => _menuOpen = false;
+        _audio = new RetroAudio { Enabled = _settings.SoundEnabled };
+        _toad = new ToadEntity(_audio)
+        {
+            Palette = _settings.Palette,
+            Scale = _settings.Scale,
+            PerchMode = _settings.PerchMode,
+            TongueAttackEnabled = _settings.TongueAttackEnabled,
+            NudgeCursorOnHit = _settings.NudgeCursorOnHit
+        };
+        _toad.RefreshBounds();
+
+        _canvas = new PixelCanvas(CanvasWidth, CanvasHeight);
+        _icon = SpriteArt.CreateTrayIcon(_toad.Palette);
 
         _trayIcon = new NotifyIcon
         {
             Icon = _icon,
-            Text = "Пиксельная жаба (ПКМ — меню)",
-            ContextMenuStrip = _menu,
+            Text = Localization.TrayTooltip(_settings.Language),
             Visible = true
         };
         _trayIcon.DoubleClick += (_, _) => _toad.TriggerHopNow();
+
+        RebuildMenu();
 
         MouseDown += OnOverlayMouseDown;
         MouseMove += OnOverlayMouseMove;
         MouseUp += OnOverlayMouseUp;
 
-        _frameTimer = new System.Windows.Forms.Timer { Interval = 16 }; // ~60 FPS
+        _frameTimer = new System.Windows.Forms.Timer { Interval = 16 };
         _frameTimer.Tick += OnTick;
     }
 
@@ -97,40 +104,118 @@ internal sealed class ToadOverlayForm : Form
         _frameTimer.Start();
     }
 
-    private ContextMenuStrip BuildContextMenu()
+    private void RebuildMenu()
     {
-        var menu = new ContextMenuStrip();
+        var oldMenu = _menu;
+        var lang = _settings.Language;
 
-        var titleItem = new ToolStripMenuItem("🐸 Пиксельная жаба") { Enabled = false };
-        menu.Items.Add(titleItem);
+        var menu = new ContextMenuStrip();
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) => _menuOpen = false;
+
+        menu.Items.Add(new ToolStripMenuItem(Localization.MenuTitle(lang)) { Enabled = false });
         menu.Items.Add(new ToolStripSeparator());
 
-        var pauseItem = new ToolStripMenuItem("Пауза (спать)") { CheckOnClick = true };
+        var pauseItem = new ToolStripMenuItem(Localization.MenuPause(lang))
+        {
+            CheckOnClick = true,
+            Checked = _toad.Paused
+        };
         pauseItem.CheckedChanged += (_, _) => _toad.Paused = pauseItem.Checked;
         menu.Items.Add(pauseItem);
 
-        var tongueItem = new ToolStripMenuItem("Атаковать курсор языком") { CheckOnClick = true, Checked = true };
-        tongueItem.CheckedChanged += (_, _) => _toad.TongueAttackEnabled = tongueItem.Checked;
+        var tongueItem = new ToolStripMenuItem(Localization.MenuTongueAttack(lang))
+        {
+            CheckOnClick = true,
+            Checked = _toad.TongueAttackEnabled
+        };
+        tongueItem.CheckedChanged += (_, _) =>
+        {
+            _toad.TongueAttackEnabled = tongueItem.Checked;
+            _settings.TongueAttackEnabled = tongueItem.Checked;
+            _settings.Save();
+        };
         menu.Items.Add(tongueItem);
 
-        var nudgeItem = new ToolStripMenuItem("Дёргать курсор при попадании") { CheckOnClick = true, Checked = true };
-        nudgeItem.CheckedChanged += (_, _) => _toad.NudgeCursorOnHit = nudgeItem.Checked;
+        var nudgeItem = new ToolStripMenuItem(Localization.MenuNudgeCursor(lang))
+        {
+            CheckOnClick = true,
+            Checked = _toad.NudgeCursorOnHit
+        };
+        nudgeItem.CheckedChanged += (_, _) =>
+        {
+            _toad.NudgeCursorOnHit = nudgeItem.Checked;
+            _settings.NudgeCursorOnHit = nudgeItem.Checked;
+            _settings.Save();
+        };
         menu.Items.Add(nudgeItem);
 
-        var soundItem = new ToolStripMenuItem("Звуки (8-bit)") { CheckOnClick = true, Checked = true };
-        soundItem.CheckedChanged += (_, _) => _audio.Enabled = soundItem.Checked;
+        var soundItem = new ToolStripMenuItem(Localization.MenuSound(lang))
+        {
+            CheckOnClick = true,
+            Checked = _audio.Enabled
+        };
+        soundItem.CheckedChanged += (_, _) =>
+        {
+            _audio.Enabled = soundItem.Checked;
+            _settings.SoundEnabled = soundItem.Checked;
+            _settings.Save();
+        };
         menu.Items.Add(soundItem);
+
+        var autostartItem = new ToolStripMenuItem(Localization.MenuAutostart(lang))
+        {
+            CheckOnClick = true,
+            Checked = AutostartManager.IsEnabled()
+        };
+        autostartItem.CheckedChanged += (_, _) =>
+        {
+            if (!AutostartManager.SetEnabled(autostartItem.Checked))
+                autostartItem.Checked = AutostartManager.IsEnabled();
+        };
+        menu.Items.Add(autostartItem);
 
         menu.Items.Add(new ToolStripSeparator());
 
-        // Perch mode submenu
-        var posMenu = new ToolStripMenuItem("Позиция на панели задач");
-        var topEdgeItem = new ToolStripMenuItem("Поверх края панели (не мешает иконкам)") { Checked = true };
-        var onBarItem = new ToolStripMenuItem("Прямо внутри панели задач");
+        // Toad color palette submenu
+        var paletteMenu = new ToolStripMenuItem(Localization.MenuPalette(lang));
+        var paletteItems = new List<ToolStripMenuItem>();
+        foreach (var pal in Enum.GetValues<ToadPalette>())
+        {
+            var p = pal;
+            var item = new ToolStripMenuItem(Localization.PaletteName(p, lang))
+            {
+                Checked = (_toad.Palette == p)
+            };
+            item.Click += (_, _) =>
+            {
+                _toad.Palette = p;
+                _settings.Palette = p;
+                _settings.Save();
+                foreach (var pi in paletteItems) pi.Checked = false;
+                item.Checked = true;
+                UpdateTrayIcon(p);
+            };
+            paletteItems.Add(item);
+            paletteMenu.DropDownItems.Add(item);
+        }
+        menu.Items.Add(paletteMenu);
 
+        // Perch position submenu
+        var posMenu = new ToolStripMenuItem(Localization.MenuPosition(lang));
+        var topEdgeItem = new ToolStripMenuItem(Localization.MenuPosTopEdge(lang))
+        {
+            Checked = _toad.PerchMode == TaskbarPerchMode.TopEdge
+        };
+        var onBarItem = new ToolStripMenuItem(Localization.MenuPosOnBar(lang))
+        {
+            Checked = _toad.PerchMode == TaskbarPerchMode.OnTaskbar
+        };
         topEdgeItem.Click += (_, _) =>
         {
             _toad.PerchMode = TaskbarPerchMode.TopEdge;
+            _settings.PerchMode = TaskbarPerchMode.TopEdge;
+            _settings.Save();
             _toad.RefreshBounds();
             topEdgeItem.Checked = true;
             onBarItem.Checked = false;
@@ -138,6 +223,8 @@ internal sealed class ToadOverlayForm : Form
         onBarItem.Click += (_, _) =>
         {
             _toad.PerchMode = TaskbarPerchMode.OnTaskbar;
+            _settings.PerchMode = TaskbarPerchMode.OnTaskbar;
+            _settings.Save();
             _toad.RefreshBounds();
             topEdgeItem.Checked = false;
             onBarItem.Checked = true;
@@ -147,18 +234,21 @@ internal sealed class ToadOverlayForm : Form
         menu.Items.Add(posMenu);
 
         // Scale submenu
-        var scaleMenu = new ToolStripMenuItem("Размер жабы");
+        var scaleMenu = new ToolStripMenuItem(Localization.MenuScale(lang));
         int[] scales = { 2, 3, 4, 5 };
-        string[] labels = { "2x (Маленькая)", "3x (Средняя)", "4x (Крупная)", "5x (Гигантская)" };
         var scaleItems = new List<ToolStripMenuItem>();
-
-        for (int i = 0; i < scales.Length; i++)
+        foreach (int s in scales)
         {
-            int s = scales[i];
-            var item = new ToolStripMenuItem(labels[i]) { Checked = (s == _toad.Scale) };
+            int chosen = s;
+            var item = new ToolStripMenuItem(Localization.ScaleLabel(chosen, lang))
+            {
+                Checked = (_toad.Scale == chosen)
+            };
             item.Click += (_, _) =>
             {
-                _toad.Scale = s;
+                _toad.Scale = chosen;
+                _settings.Scale = chosen;
+                _settings.Save();
                 _toad.RefreshBounds();
                 foreach (var si in scaleItems) si.Checked = false;
                 item.Checked = true;
@@ -168,23 +258,54 @@ internal sealed class ToadOverlayForm : Form
         }
         menu.Items.Add(scaleMenu);
 
+        // Language submenu
+        var langMenu = new ToolStripMenuItem(Localization.MenuLanguage(lang));
+        var ruItem = new ToolStripMenuItem("Русский") { Checked = lang == AppLanguage.Ru };
+        var enItem = new ToolStripMenuItem("English") { Checked = lang == AppLanguage.En };
+        ruItem.Click += (_, _) => SetLanguage(AppLanguage.Ru);
+        enItem.Click += (_, _) => SetLanguage(AppLanguage.En);
+        langMenu.DropDownItems.Add(ruItem);
+        langMenu.DropDownItems.Add(enItem);
+        menu.Items.Add(langMenu);
+
         menu.Items.Add(new ToolStripSeparator());
 
-        var scratchNow = new ToolStripMenuItem("Почесать голову");
+        var scratchNow = new ToolStripMenuItem(Localization.MenuScratchNow(lang));
         scratchNow.Click += (_, _) => _toad.TriggerScratchNow();
         menu.Items.Add(scratchNow);
 
-        var hopNow = new ToolStripMenuItem("Прыгнуть!");
+        var hopNow = new ToolStripMenuItem(Localization.MenuHopNow(lang));
         hopNow.Click += (_, _) => _toad.TriggerHopNow();
         menu.Items.Add(hopNow);
 
         menu.Items.Add(new ToolStripSeparator());
 
-        var exitItem = new ToolStripMenuItem("Выход");
+        var exitItem = new ToolStripMenuItem(Localization.MenuExit(lang));
         exitItem.Click += (_, _) => Close();
         menu.Items.Add(exitItem);
 
-        return menu;
+        _menu = menu;
+        _trayIcon.ContextMenuStrip = _menu;
+        _trayIcon.Text = Localization.TrayTooltip(lang);
+
+        oldMenu?.Dispose();
+    }
+
+    private void SetLanguage(AppLanguage language)
+    {
+        if (_settings.Language == language) return;
+        _settings.Language = language;
+        _settings.Save();
+        // Rebuild menu cleanly after current click event completes
+        BeginInvoke(RebuildMenu);
+    }
+
+    private void UpdateTrayIcon(ToadPalette palette)
+    {
+        var oldIcon = _icon;
+        _icon = SpriteArt.CreateTrayIcon(palette);
+        _trayIcon.Icon = _icon;
+        oldIcon.Dispose();
     }
 
     private void OnOverlayMouseDown(object? sender, MouseEventArgs e)
@@ -235,7 +356,6 @@ internal sealed class ToadOverlayForm : Form
         }
         else
         {
-            // Quick click on the toad -> pet it!
             _toad.Pet();
         }
     }
@@ -246,14 +366,12 @@ internal sealed class ToadOverlayForm : Form
         float dt = (float)Math.Clamp(now - _lastTimeSec, 0.001, 0.05);
         _lastTimeSec = now;
 
-        // Periodically refresh taskbar position in case resolution/taskbar changed
         if (now - _lastBoundsRefreshSec > 2.0)
         {
             _lastBoundsRefreshSec = now;
             _toad.RefreshBounds();
         }
 
-        // Periodically re-assert topmost over the Windows taskbar without stealing focus
         if (!_menuOpen && now - _lastTopmostRefreshSec > 0.35)
         {
             _lastTopmostRefreshSec = now;
@@ -275,7 +393,6 @@ internal sealed class ToadOverlayForm : Form
         var screen = Screen.PrimaryScreen ?? Screen.AllScreens[0];
         var spriteRect = _toad.GetSpriteScreenRect();
 
-        // Keep the compact layered window centered around the toad, clamped to screen bounds
         int desiredLeft = (int)MathF.Round(_toad.X - CanvasWidth / 2f);
         int desiredTop = Math.Min(
             screen.Bounds.Bottom - CanvasHeight,
@@ -286,7 +403,7 @@ internal sealed class ToadOverlayForm : Form
 
         _canvas.Clear();
 
-        // 1. Subtle pixel-art shadow on the taskbar right below the toad
+        // 1. Pixel-art shadow on taskbar
         float altitude = MathF.Max(0f, _toad.GroundY - _toad.Y);
         float shadowScale = Math.Clamp(1f - altitude / 260f, 0.35f, 1f);
         int shadowAlpha = (int)(78 * shadowScale);
@@ -300,12 +417,13 @@ internal sealed class ToadOverlayForm : Form
             _canvas.FillRect(sx + _toad.Scale, sy + sh, Math.Max(0, sw - _toad.Scale * 2), Math.Max(1, sh / 2), Color.FromArgb(shadowAlpha / 2, 0, 0, 0));
         }
 
-        // 2. Pixel toad sprite
+        // 2. Toad sprite in selected palette
         int localSpriteX = spriteRect.Left - _winLeft;
         int localSpriteY = spriteRect.Top - _winTop;
         SpriteArt.DrawToad(
             _canvas,
             _toad.CurrentPose,
+            _toad.Palette,
             localSpriteX,
             localSpriteY,
             _toad.Scale,
@@ -313,7 +431,7 @@ internal sealed class ToadOverlayForm : Form
             _toad.LookDx,
             _toad.LookDy);
 
-        // 3. Elastic pixel-art tongue when attacking!
+        // 3. Elastic pixel-art tongue
         if (_toad.TongueVisible)
         {
             var (mx, my) = _toad.GetMouthScreenPos();
@@ -325,7 +443,7 @@ internal sealed class ToadOverlayForm : Form
                 _toad.Scale);
         }
 
-        // 4. Particles (landing dust, tongue-slap sparkles, pet hearts!)
+        // 4. Particles (dust, sparkles, hearts)
         foreach (var p in _toad.Particles)
         {
             float alphaRatio = Math.Clamp(p.Life / p.MaxLife, 0f, 1f);
@@ -337,13 +455,9 @@ internal sealed class ToadOverlayForm : Form
             var col = Color.FromArgb(a, p.Color.R, p.Color.G, p.Color.B);
 
             if (p.IsHeart)
-            {
                 DrawPixelHeart(px, py, p.PixelSize, col);
-            }
             else
-            {
                 _canvas.FillRect(px, py, p.PixelSize, p.PixelSize, col);
-            }
         }
 
         PushLayeredBitmap();
@@ -351,7 +465,6 @@ internal sealed class ToadOverlayForm : Form
 
     private void DrawPixelHeart(int cx, int cy, int s, Color c)
     {
-        // Cute 5x5 pixel heart
         ReadOnlySpan<string> heart =
         [
             ".X.X.",
