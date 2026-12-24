@@ -117,6 +117,10 @@ internal static class Localization
         ? "Почесать голову"
         : "Scratch head";
 
+    public static string MenuYawnNow(AppLanguage lang) => lang == AppLanguage.Ru
+        ? "Зевнуть"
+        : "Yawn";
+
     public static string MenuHopNow(AppLanguage lang) => lang == AppLanguage.Ru
         ? "Прыгнуть!"
         : "Hop!";
@@ -132,13 +136,15 @@ internal static class Localization
     public static string GamingAdviceBody(AppLanguage lang) => lang == AppLanguage.Ru
         ? "🐸 PixelToad — пиксельная жаба для панели задач Windows.\n\n" +
           "• ЛКМ по жабе — погладить\n" +
-          "• Зажать и швырнуть — полетит по инерции с отскоками!\n\n" +
+          "• Зажать и швырнуть — полетит по инерции с отскоками\n" +
+          "• Схватить ЛКМ за язык — можно раскрутить как на верёвочке и запустить пращой!\n\n" +
           "💡 Рекомендация для онлайн-игр:\n" +
           "Игровой режим автоматически скрывает жабу и ставит её на паузу в полноэкранных приложениях.\n" +
           "Тем не менее, для соревновательных игр со строгим античитом (Vanguard, FACEIT AC, EAC, BattlEye) рекомендуем отключать опцию «Дёргать курсор при попадании» или закрывать PixelToad на время матча."
         : "🐸 PixelToad — pixel-art desktop pet for the Windows taskbar.\n\n" +
           "• Left-click — pet the toad\n" +
-          "• Drag & fling — toss it across the screen with inertia!\n\n" +
+          "• Drag & fling — toss it across the screen with inertia\n" +
+          "• Grab the tongue (hold LMB) — swing it around like a yo-yo and slingshot-launch!\n\n" +
           "💡 Recommendation for online games:\n" +
           "Game Mode automatically hides and pauses the toad in fullscreen apps.\n" +
           "However, for competitive games with strict anti-cheat (Vanguard, FACEIT AC, EAC, BattlEye), we recommend disabling \"Nudge cursor on hit\" or exiting PixelToad while playing.";

@@ -4,8 +4,8 @@ namespace PixelToad;
 
 internal sealed class ToadOverlayForm : Form
 {
-    private const int CanvasWidth = 720;
-    private const int CanvasHeight = 480;
+    private const int CanvasWidth = 860;
+    private const int CanvasHeight = 640;
 
     private readonly UserSettings _settings;
     private readonly RetroAudio _audio;
@@ -29,6 +29,7 @@ internal sealed class ToadOverlayForm : Form
 
     private bool _mouseDown;
     private bool _isDragging;
+    private bool _isTongueSwinging;
     private Point _mouseDownScreen;
 
     public ToadOverlayForm()
@@ -327,6 +328,10 @@ internal sealed class ToadOverlayForm : Form
         scratchNow.Click += (_, _) => _toad.TriggerScratchNow();
         menu.Items.Add(scratchNow);
 
+        var yawnNow = new ToolStripMenuItem(Localization.MenuYawnNow(lang));
+        yawnNow.Click += (_, _) => _toad.TriggerYawnNow();
+        menu.Items.Add(yawnNow);
+
         var hopNow = new ToolStripMenuItem(Localization.MenuHopNow(lang));
         hopNow.Click += (_, _) => _toad.TriggerHopNow();
         menu.Items.Add(hopNow);
@@ -404,9 +409,22 @@ internal sealed class ToadOverlayForm : Form
 
         if (e.Button == MouseButtons.Left)
         {
+            var cur = Cursor.Position;
+
+            // Whenever the tongue is out, clicking catches the tongue (never accidentally grabs the toad body!)
+            if (_toad.TongueVisible)
+            {
+                _mouseDown = true;
+                _isDragging = false;
+                _isTongueSwinging = true;
+                _toad.BeginTongueSwing(cur.X, cur.Y);
+                return;
+            }
+
             _mouseDown = true;
             _isDragging = false;
-            _mouseDownScreen = Cursor.Position;
+            _isTongueSwinging = false;
+            _mouseDownScreen = cur;
         }
     }
 
@@ -415,6 +433,12 @@ internal sealed class ToadOverlayForm : Form
         if (!_mouseDown) return;
 
         var cur = Cursor.Position;
+        if (_isTongueSwinging)
+        {
+            _toad.UpdateTongueSwingAnchor(cur.X, cur.Y);
+            return;
+        }
+
         double now = _clock.Elapsed.TotalSeconds;
 
         if (!_isDragging)
@@ -437,6 +461,13 @@ internal sealed class ToadOverlayForm : Form
         if (e.Button != MouseButtons.Left || !_mouseDown) return;
         _mouseDown = false;
 
+        if (_isTongueSwinging)
+        {
+            _isTongueSwinging = false;
+            _toad.EndTongueSwing();
+            return;
+        }
+
         if (_isDragging)
         {
             _isDragging = false;
@@ -453,7 +484,7 @@ internal sealed class ToadOverlayForm : Form
         double now = _clock.Elapsed.TotalSeconds;
 
         // Check fullscreen state for Game Mode (~every 0.45s)
-        if (_settings.GameModeEnabled && !_isDragging && now - _lastFullscreenCheckSec >= 0.45)
+        if (_settings.GameModeEnabled && !_isDragging && !_isTongueSwinging && now - _lastFullscreenCheckSec >= 0.45)
         {
             _lastFullscreenCheckSec = now;
             bool fullscreen = NativeMethods.IsFullscreenAppActive(Handle);
@@ -478,7 +509,34 @@ internal sealed class ToadOverlayForm : Form
         EnsureAboveTaskbar();
 
         NativeMethods.GetCursorPos(out var pt);
+
+        // Keep tongue swing anchor synced smoothly; if toad detached (e.g. splatted onto ceiling!) release swing state
+        if (_isTongueSwinging)
+        {
+            if (_toad.State != ToadState.TongueSwing)
+            {
+                _isTongueSwinging = false;
+                _mouseDown = false;
+            }
+            else if ((NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) & 0x8000) == 0)
+            {
+                _isTongueSwinging = false;
+                _mouseDown = false;
+                _toad.EndTongueSwing();
+            }
+            else
+            {
+                _toad.UpdateTongueSwingAnchor(pt.X, pt.Y);
+            }
+        }
+
         _toad.Update(dt, new Point(pt.X, pt.Y));
+
+        if (_isTongueSwinging && _toad.State != ToadState.TongueSwing)
+        {
+            _isTongueSwinging = false;
+            _mouseDown = false;
+        }
 
         RenderFrame();
     }
@@ -488,13 +546,26 @@ internal sealed class ToadOverlayForm : Form
         var screen = Screen.PrimaryScreen ?? Screen.AllScreens[0];
         var spriteRect = _toad.GetSpriteScreenRect();
 
-        int desiredLeft = (int)MathF.Round(_toad.X - CanvasWidth / 2f);
-        int desiredTop = Math.Min(
-            screen.Bounds.Bottom - CanvasHeight,
-            spriteRect.Top - 120);
+        int desiredLeft;
+        int desiredTop;
+        if (_toad.State == ToadState.TongueSwing)
+        {
+            // Center layered canvas on midpoint between toad and cursor so stretched tongue NEVER clips!
+            float midX = (_toad.X + _toad.TongueTipX) * 0.5f;
+            float midY = ((_toad.Y - _toad.SpriteHeightPx * 0.5f) + _toad.TongueTipY) * 0.5f;
+            desiredLeft = (int)MathF.Round(midX - CanvasWidth / 2f);
+            desiredTop = (int)MathF.Round(midY - CanvasHeight / 2f);
+        }
+        else
+        {
+            desiredLeft = (int)MathF.Round(_toad.X - CanvasWidth / 2f);
+            desiredTop = Math.Min(
+                screen.Bounds.Bottom - CanvasHeight,
+                spriteRect.Top - 120);
+        }
 
-        _winLeft = Math.Clamp(desiredLeft, screen.Bounds.Left - 80, screen.Bounds.Right - CanvasWidth + 80);
-        _winTop = Math.Clamp(desiredTop, screen.Bounds.Top - 80, screen.Bounds.Bottom - CanvasHeight);
+        _winLeft = Math.Clamp(desiredLeft, screen.Bounds.Left - 120, screen.Bounds.Right - CanvasWidth + 120);
+        _winTop = Math.Clamp(desiredTop, screen.Bounds.Top - 120, screen.Bounds.Bottom - CanvasHeight + 40);
 
         _canvas.Clear();
 

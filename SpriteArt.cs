@@ -18,7 +18,17 @@ internal enum ToadPose
     Alert,
     AttackOpen,
     Dragged1,
-    Dragged2
+    Dragged2,
+    TongueHang1,
+    TongueHang2,
+    TongueOrbit45,
+    TongueOrbit90,
+    TongueOrbit135,
+    TongueOrbit180,
+    WallSlide,
+    CeilingSplat,
+    YawnStart,
+    YawnBig
 }
 
 internal enum ToadPalette
@@ -501,6 +511,254 @@ internal static class SpriteArt
             ".....KKK................", // 18
             "........................", // 19
         },
+
+        [ToadPose.TongueHang1] = new[]
+        {
+            "........................", // 00
+            "........KKK...KKK.......", // 01
+            ".......KLLLK.KLLLK......", // 02
+            ".......KEQEK.KEQEK......", // 03
+            ".......KEPEKGKEPEK......", // 04
+            "......KGLKKGLGKKLGGK....", // 05
+            ".....KHLGGGGGGGGGGGLK...", // 06
+            "....KHLGWGGLGGCCKKKKK...", // 07
+            "....KLGGGGGGGGGKMMMRRK..", // 08
+            "....KGGGWGGGGGGKMMTTT...", // 09
+            "....KGGGGGGGGGGKMMRRK...", // 10
+            "....KGGDDGGGGGGKKKKKK...", // 11
+            "....KGDDGKKGGGGGBBBBGK..", // 12
+            "...KGDGK..KBBBBBBBSGGK..", // 13
+            "..KGDGK....KSSSSSK.KGGK.", // 14
+            "..KDDK.....KKKKKK...KDGK", // 15
+            ".KKDK...............KDDK", // 16
+            ".KKK.................KKK", // 17
+            "........................", // 18
+            "........................", // 19
+        },
+
+        [ToadPose.TongueHang2] = new[]
+        {
+            "........................", // 00
+            "........KKK...KKK.......", // 01
+            ".......KLLLK.KLLLK......", // 02
+            ".......KEQEK.KEQEK......", // 03
+            ".......KEPEKGKEPEK......", // 04
+            "......KGLKKGLGKKLGGK....", // 05
+            ".....KHLGGGGGGGGGGGLK...", // 06
+            "....KHLGWGGLGGCCKKKKK...", // 07
+            "....KLGGGGGGGGGKMMMRRK..", // 08
+            "....KGGGWGGGGGGKMMTTT...", // 09
+            "....KGGGGGGGGGGKMMRRK...", // 10
+            "....KGGDDGGGGGGKKKKKK...", // 11
+            "....KGDDGKKGGGGGBBBBGK..", // 12
+            "....KGDGK.KBBBBBBBSGGK..", // 13
+            "....KDDK...KSSSSSK.KGGK.", // 14
+            "....KGDK...KKKKKK..KDGK.", // 15
+            "....KKDK...........KDDK.", // 16
+            ".....KKK...........KKK..", // 17
+            "........................", // 18
+            "........................", // 19
+        },
+
+        // 45° lower-diagonal orbit: tilted back, mouth pointing UP-RIGHT toward cursor
+        [ToadPose.TongueOrbit45] = new[]
+        {
+            ".............KKK........", // 00
+            "............KLLLK.......", // 01
+            "...........KKEQEK.KKK...", // 02
+            "..........KGLKEPEKKRRK..", // 03
+            ".........KHLGGGGGKMMTT..", // 04
+            "........KHLGWGGLGKMMRK..", // 05
+            ".......KHLGGGGGCCKKKK...", // 06
+            "......KHLGGGGGGGGGBBK...", // 07
+            ".....KHLGWGGLGGGBBBBK...", // 08
+            "....KLGGGGGGGGGBBBBBK...", // 09
+            "...KGGGWGGGGGGBBBBBSK...", // 10
+            "...KGGGGDDGGGBBBBSSK....", // 11
+            "..KGGDDGGDDKGBBBSSK.....", // 12
+            "..KGDG..KDDGKBBSSKK.....", // 13
+            ".KGDK....KDDKSSSK.KGK...", // 14
+            ".KDDK....KGDKKKK..KDGK..", // 15
+            "KDDK.....KDDK.....KDDK..", // 16
+            "KKK.....KKDK.......KKK..", // 17
+            "........KKK.............", // 18
+            "........................", // 19
+        },
+
+        // 90° side orbit: stretched horizontally sideways, mouth pointing straight RIGHT
+        [ToadPose.TongueOrbit90] = new[]
+        {
+            "........................", // 00
+            "........................", // 01
+            "........................", // 02
+            ".............KKK..KKK...", // 03
+            "............KLLLK.KLLLK.", // 04
+            "...........KKEQEKKKEQEK.", // 05
+            ".........KKGLKEPEKKEPEK.", // 06
+            ".......KKHLGGGGGGGCCKKK.", // 07
+            "......KHLGWGGLGGGGKMMTT.", // 08
+            "....KKLGGGGGGGGGGGKMMRRK", // 09
+            "..KKGGGWGGGGGGGGGGKKKKK.", // 10
+            ".KGDGDDGGGGGGGGGBBBBBK..", // 11
+            "KGDK..KDDGGDDGGBBBBBBK..", // 12
+            "KKK....KDDK.KKGBBBSSK...", // 13
+            ".......KGDK...KBBSSK....", // 14
+            "......KKDDK...KSSKK.....", // 15
+            "......KKKK....KKKK......", // 16
+            "........................", // 17
+            "........................", // 18
+            "........................", // 19
+        },
+
+        // 135° upper-diagonal orbit: inverted diagonal, mouth pointing DOWN-RIGHT toward cursor
+        [ToadPose.TongueOrbit135] = new[]
+        {
+            "........KKK.............", // 00
+            "KKK.....KKDK.......KKK..", // 01
+            "KDDK.....KDDK.....KDDK..", // 02
+            ".KDDK....KGDKKKK..KDGK..", // 03
+            ".KGDK....KDDKSSSK.KGK...", // 04
+            "..KGDG..KDDGKBBSSKK.....", // 05
+            "..KGGDDGGDDKGBBBSSK.....", // 06
+            "...KGGGGDDGGGBBBBSSK....", // 07
+            "...KGGGWGGGGGGBBBBBSK...", // 08
+            "....KLGGGGGGGGGBBBBBK...", // 09
+            ".....KHLGWGGLGGGBBBBK...", // 10
+            "......KHLGGGGGGGGGBBK...", // 11
+            ".......KHLGGGGGCCKKKK...", // 12
+            "........KHLGWGGLGKMMRK..", // 13
+            ".........KHLGGGGGKMMTT..", // 14
+            "..........KGLKEPEKKRRK..", // 15
+            "...........KKEQEK.KKK...", // 16
+            "............KLLLK.......", // 17
+            ".............KKK........", // 18
+            "........................", // 19
+        },
+
+        // 180° top-of-loop orbit: completely upside-down over the cursor!
+        [ToadPose.TongueOrbit180] = new[]
+        {
+            "........................", // 00
+            ".KKK.................KKK", // 01
+            ".KKDK...............KDDK", // 02
+            "..KDDK.....KKKKKK...KDGK", // 03
+            "..KGDGK....KSSSSSK.KGGK.", // 04
+            "...KGDGK..KBBBBBBBSGGK..", // 05
+            "....KGDDGKKGGGGGBBBBGK..", // 06
+            "....KGGDDGGGGGGKKKKKK...", // 07
+            "....KGGGGGGGGGGKMMRRK...", // 08
+            "....KGGGWGGGGGGKMMTTT...", // 09
+            "....KLGGGGGGGGGKMMMRRK..", // 10
+            "....KHLGWGGLGGCCKKKKK...", // 11
+            ".....KHLGGGGGGGGGGGLK...", // 12
+            "......KGLKKGLGKKLGGK....", // 13
+            ".......KEPEKGKEPEK......", // 14
+            ".......KEQEK.KEQEK......", // 15
+            ".......KLLLK.KLLLK......", // 16
+            "........KKK...KKK.......", // 17
+            "........................", // 18
+            "........................", // 19
+        },
+
+        // Splat-sliding vertically against the right screen edge (mirrored for left edge!)
+        [ToadPose.WallSlide] = new[]
+        {
+            "........................", // 00
+            "................KKK.....", // 01
+            "...............KGDGK....", // 02
+            ".............KKGDGGK....", // 03
+            "............KLLGKKDK....", // 04
+            "...........KHLGKEQEK....", // 05
+            "..........KHLGGKEPEK....", // 06
+            ".........KHLGWGGLGGK....", // 07
+            "........KHLGGGGGGCCK....", // 08
+            "........KLGGGGGGGKKK....", // 09
+            ".......KGGGWGGGGGBBK....", // 10
+            ".......KGGGGGGGDGBBK....", // 11
+            ".......KGGDDGGGDGBBK....", // 12
+            ".......KGDDGGDDGBBSK....", // 13
+            "........KDDGGDDKBSSK....", // 14
+            ".........KGGGGDKKSSK....", // 15
+            "..........KGGDDKGDGK....", // 16
+            "...........KDDKKGDDK....", // 17
+            "............KK..KDDK....", // 18
+            ".................KKK....", // 19
+        },
+
+        // Splatted upside-down flat against the top ceiling edge of the screen!
+        [ToadPose.CeilingSplat] = new[]
+        {
+            ".KKKK..............KKKK.", // 00
+            "KDDGGKKKKKKKKKKKKKKGGDDK", // 01
+            ".KKGGBBBBBBBBBBBBBBGGKK.", // 02
+            "...KKGGGBBBBBBBBGGGKK...", // 03
+            "....KGGGGGGDDGGGGGGK....", // 04
+            ".....KHLGWGGLGGGLHK.....", // 05
+            "......KHLGGGGGGGLK......", // 06
+            "......KGLKKGLGKKLK......", // 07
+            ".......KEPEKGKEPEK......", // 08
+            ".......KEQEK.KEQEK......", // 09
+            ".......KLLLK.KLLLK......", // 10
+            "........KKK...KKK.......", // 11
+            "........................", // 12
+            "........................", // 13
+            "........................", // 14
+            "........................", // 15
+            "........................", // 16
+            "........................", // 17
+            "........................", // 18
+            "........................", // 19
+        },
+
+        // Sleepy yawn opening / closing frame
+        [ToadPose.YawnStart] = new[]
+        {
+            "........................", // 00
+            "........................", // 01
+            "........................", // 02
+            "........KKK...KKK.......", // 03
+            ".......KLLLK.KLLLK......", // 04
+            ".......KGGGKKKGGGK......", // 05
+            ".......KEPPKGKEPPK......", // 06
+            "......KGLKKGLGKKLGGK....", // 07
+            ".....KHLGGGGGGGGGGGLK...", // 08
+            "....KHLGWGGLGGCCKKKKK...", // 09
+            "....KLGGGGGGGGGKMMRRK...", // 10
+            "...KGGGWGGGGGGGKMRTTK...", // 11
+            "...KGGGGGGGGGGDKKKKKK...", // 12
+            "...KGGDDGGGGDGBBBBBBK...", // 13
+            "...KGDDGGDDGGBBBBBBGK...", // 14
+            "....KDDGGDDKBBBSSBGGK...", // 15
+            "....KGGGGDDKKSSSKGDGK...", // 16
+            "...KKDDGDDKK.KKKKKDDKK..", // 17
+            "...KKKKKKK......KKKKK...", // 18
+            "........................", // 19
+        },
+
+        // Peak big yawn: tightly shut sleepy eyes, round chubby body, huge open mouth with pink tongue!
+        [ToadPose.YawnBig] = new[]
+        {
+            "........................", // 00
+            "........................", // 01
+            "........................", // 02
+            "........KKK...KKK.......", // 03
+            ".......KLLLK.KLLLK......", // 04
+            ".......KGGGKKKGGGK......", // 05
+            ".......KKKKKGKKKKK......", // 06
+            ".....KKGLGGGLGGGLGGKK...", // 07
+            "....KHLGGGGGGGGGGKKKKK..", // 08
+            "...KHLGWGGLGGCCKMMMMMRK.", // 09
+            "...KLGGGGGGGGGGKMMTTTRK.", // 10
+            "..KGGGWGGGGGGGGKMTTTTRK.", // 11
+            "..KGGGGGGGGGGGDKMRRRRK..", // 12
+            "..KGGDDGGGGGGDGBKKKKK...", // 13
+            "..KGDDGGDDGGBBBBBBBGK...", // 14
+            "...KDDGGDDKBBBBSSBGGK...", // 15
+            "...KGGGGDDKKSSSSKGDGK...", // 16
+            "..KKDDGDDKK.KKKKKDDKK...", // 17
+            "..KKKKKKKK......KKKKK...", // 18
+            "........................", // 19
+        },
     };
 
     // Cached parsed grids per (palette, pose)
@@ -630,6 +888,67 @@ internal static class SpriteArt
         {
             NativeMethods.DestroyIcon(hIcon);
         }
+    }
+
+    /// <summary>
+    /// Returns the mouth pixel coordinates in right-facing local sprite space for any pose.
+    /// </summary>
+    public static (float x, float y) GetLocalMouth(ToadPose pose) => pose switch
+    {
+        ToadPose.TongueHang1 or ToadPose.TongueHang2 => (18.5f, 9.5f),
+        ToadPose.TongueOrbit45 => (20.5f, 4.5f),
+        ToadPose.TongueOrbit90 => (21.5f, 8.5f),
+        ToadPose.TongueOrbit135 => (20.5f, 14.5f),
+        ToadPose.TongueOrbit180 => (18.5f, 9.5f),
+        ToadPose.WallSlide => (18.5f, 9.5f),
+        _ => (MouthX, MouthY)
+    };
+
+    /// <summary>
+    /// Exports a visual preview of the swinging/wall-slide poses for verification.
+    /// </summary>
+    public static void ExportOrbitPreview(string filePath)
+    {
+        ToadPose[] poses =
+        {
+            ToadPose.TongueHang1,
+            ToadPose.TongueHang2,
+            ToadPose.TongueOrbit45,
+            ToadPose.TongueOrbit90,
+            ToadPose.TongueOrbit135,
+            ToadPose.TongueOrbit180,
+            ToadPose.WallSlide,
+            ToadPose.CeilingSplat,
+            ToadPose.YawnStart,
+            ToadPose.YawnBig
+        };
+        int scale = 4;
+        int cellW = Width * scale + 32;
+        int cellH = Height * scale + 40;
+        int imgW = poses.Length * cellW + 16;
+        int imgH = cellH + 16;
+
+        using var canvas = new PixelCanvas(imgW, imgH);
+        canvas.Clear(Color.FromArgb(255, 28, 32, 42));
+
+        for (int i = 0; i < poses.Length; i++)
+        {
+            int cx = 16 + i * cellW;
+            int cy = 12;
+            DrawToad(canvas, poses[i], ToadPalette.SwampToad, cx, cy, scale, facingRight: true);
+        }
+
+        using var bmp = canvas.ToBitmapCopy();
+        using var g = Graphics.FromImage(bmp);
+        using var font = new Font("Consolas", 8.5f, FontStyle.Bold);
+        using var brush = new SolidBrush(Color.WhiteSmoke);
+        for (int i = 0; i < poses.Length; i++)
+        {
+            int cx = 16 + i * cellW;
+            g.DrawString(poses[i].ToString().Replace("Tongue", ""), font, brush, cx, 12 + Height * scale + 8);
+        }
+
+        bmp.Save(filePath, ImageFormat.Png);
     }
 
     /// <summary>

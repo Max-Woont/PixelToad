@@ -13,6 +13,12 @@ internal static class Program
             return;
         }
 
+        if (args.Length >= 2 && args[0] == "--export-orbit")
+        {
+            SpriteArt.ExportOrbitPreview(args[1]);
+            return;
+        }
+
         using var mutex = new Mutex(initiallyOwned: true, name: "PixelToadDesktopPetMutex", out bool createdNew);
         if (!createdNew)
         {

@@ -13,6 +13,7 @@ internal sealed class RetroAudio : IDisposable
     private readonly byte[] _tongueWav;
     private readonly byte[] _slapWav;
     private readonly byte[] _scratchWav;
+    private readonly byte[] _yawnWav;
 
     public bool Enabled { get; set; } = true;
 
@@ -23,6 +24,7 @@ internal sealed class RetroAudio : IDisposable
         _tongueWav = BuildSweep(320, 920, 0.09, 0.14, square: true);
         _slapWav = BuildPop();
         _scratchWav = BuildScratch();
+        _yawnWav = BuildYawn();
     }
 
     public void PlayHop() => PlayBytes(_hopWav);
@@ -30,6 +32,7 @@ internal sealed class RetroAudio : IDisposable
     public void PlayTongue() => PlayBytes(_tongueWav);
     public void PlaySlap() => PlayBytes(_slapWav);
     public void PlayScratch() => PlayBytes(_scratchWav);
+    public void PlayYawn() => PlayBytes(_yawnWav);
 
     private void PlayBytes(byte[] wav)
     {
@@ -121,6 +124,27 @@ internal sealed class RetroAudio : IDisposable
             double noise = (rng.NextDouble() * 2 - 1) * 0.5;
             double tone = Math.Sin(2 * Math.PI * (520 + 200 * t) * i / SampleRate) * 0.5;
             samples[i] = (short)((noise * 0.45 + tone * 0.55) * env * 0.07 * short.MaxValue);
+        }
+        return EncodeWav(samples);
+    }
+
+    private static byte[] BuildYawn()
+    {
+        // Cute soft sleepy frog squeak-yawn (gentle rise then slow cozy downward sigh)
+        double durationSec = 0.42;
+        int count = (int)(SampleRate * durationSec);
+        short[] samples = new short[count];
+        double phase = 0;
+        for (int i = 0; i < count; i++)
+        {
+            double t = (double)i / count;
+            double freq = t < 0.25
+                ? 320 + 200 * (t / 0.25)
+                : 520 - 280 * ((t - 0.25) / 0.75);
+            phase += 2 * Math.PI * freq / SampleRate;
+            double env = Math.Sin(Math.PI * t) * (1.0 - 0.25 * t);
+            double wave = Math.Sin(phase) * 0.8 + Math.Sin(phase * 2) * 0.2;
+            samples[i] = (short)(wave * env * 0.12 * short.MaxValue);
         }
         return EncodeWav(samples);
     }
